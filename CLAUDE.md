@@ -99,12 +99,27 @@ These are the user's settings for this project. Change them only when the user a
 - **Still write tests.** New behavior gets a test, even when the tests aren't run.
 - **CI runs gofmt, vet and `go test -race` on every PR and merge.** Report CI results when you open or merge a PR.
 
+## Shipping changes
+
+**Standing instruction from the user:** when the user requests a change that needs no further input from them, get it merged with the **`pr-shipper`** agent (`.claude/agents/pr-shipper.md`), running in the background.
+
+1. Make the edits on a new branch from `origin/main` (`feat/…`, `fix/…`, `docs/…`), then commit them with the attribution line.
+2. Switch the checkout back to `git checkout -q main`, so the running app and the next change both start from `main`.
+3. Start `pr-shipper` in the background. Give it the repo, the branch, a short summary of the request, and any PR it must wait for. It runs every remaining step: tests if the change is large, the review and its must-fix findings, the PR, CI, and the merge.
+4. Start the other agents yourself, since `pr-shipper` can't:
+   - `contract-sync` if the API contract changed,
+   - `token-audit` once a large change's PR is open.
+5. Tell the user in a line what's shipping. Report the PR and the merge when the agent finishes.
+
+- **Ask first instead of shipping** when the change needs the user's input: an unclear choice, deleting data, a new dependency, or anything outward-facing beyond these repos.
+- **One branch and one `pr-shipper` per repo.** A change that spans both repos names its depends-on PR, and the side that adds merges first.
+
 ## Reviews
 
 - **Invoke the `review-pr` skill (`.claude/skills/review-pr/`) on every change, once it's finished.** Run it after the last edit and before committing, opening a PR, or reporting the work as done.
-- **Order:** edits → `run-tests` if large → `review-pr` → commit / PR.
+- **Order:** edits → `run-tests` if large → `review-pr` → commit / PR → merge. For requested changes, `pr-shipper` runs every step after the edits (see **Shipping changes**).
 - **If a PR exists,** the review is posted on it as one comment (marker `<!-- claude-review -->`), which later reviews update in place.
-- **The review never merges.** Merging needs the user's request.
+- **The review itself never merges.** Merging happens through `pr-shipper` for changes the user requested (a standing instruction), or when the user asks.
 
 ## Cross-repo changes
 
