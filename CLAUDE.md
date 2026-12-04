@@ -173,7 +173,7 @@ When a finished change here alters the API contract with `claude-poc`, start the
 4. **Validate input at the boundary.**
    - Query parameters must appear once, are trimmed and length-capped.
    - `sources`, `sort` and `maxAge` come from allowlists, and `page` matches `^[1-9][0-9]{0,3}$`.
-   - Request bodies are capped at 10 KB. The one exception is `PUT /api/resume` (3 MB, for a base64 file of at most 2 MB).
+   - Request bodies are capped at 10 KB. The one exception is `PUT /api/resume` (14 MB, for a base64 file of at most 10 MB).
 5. **SQL safety.**
    - Only parameterized statements in `adapter/storage/sqlite`. Never build SQL with string formatting.
    - The database file is mode `0600` and its directory `0700`.

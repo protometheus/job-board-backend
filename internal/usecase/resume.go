@@ -16,10 +16,11 @@ var (
 	ErrUnsupportedResume = errors.New("unsupported resume file type")
 	ErrUnreadableResume  = errors.New("resume file could not be read")
 	ErrNoSkillsFound     = errors.New("no skills recognized in the resume")
+	ErrResumeTooLarge    = errors.New("resume file is too large")
 )
 
 // MaxResumeBytes caps an uploaded resume file.
-const MaxResumeBytes = 2 << 20
+const MaxResumeBytes = 10 << 20
 
 // ResumeService uploads, reads and deletes the one saved resume interpretation.
 type ResumeService struct {
@@ -51,8 +52,11 @@ func NewResumeService(d ResumeDeps) *ResumeService {
 // Upload interprets a resume file and saves the interpretation, replacing any
 // earlier one. Nothing is saved when no skills are recognized.
 func (s *ResumeService) Upload(ctx context.Context, filename string, content []byte) (StoredResume, error) {
-	if len(content) == 0 || len(content) > MaxResumeBytes {
-		return StoredResume{}, fmt.Errorf("resume is %d bytes: %w", len(content), ErrUnreadableResume)
+	if len(content) > MaxResumeBytes {
+		return StoredResume{}, fmt.Errorf("resume is %d bytes: %w", len(content), ErrResumeTooLarge)
+	}
+	if len(content) == 0 {
+		return StoredResume{}, fmt.Errorf("resume is empty: %w", ErrUnreadableResume)
 	}
 	text, err := s.extract.Extract(filename, content)
 	if err != nil {

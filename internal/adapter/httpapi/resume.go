@@ -21,9 +21,10 @@ type ResumeManager interface {
 	Delete(ctx context.Context) (bool, error)
 }
 
-// maxResumeBodyBytes fits a usecase.MaxResumeBytes file in base64 (4/3 larger)
-// plus the JSON around it. Every other route keeps maxBodyBytes.
-const maxResumeBodyBytes = 3 << 20
+// maxResumeBodyBytes fits a usecase.MaxResumeBytes (10 MB) file in base64
+// (4/3 larger, about 13.3 MB) plus the JSON around it. Every other route keeps
+// maxBodyBytes.
+const maxResumeBodyBytes = 14 << 20
 
 const maxFilenameRunes = 200
 
@@ -115,6 +116,8 @@ func (h *handler) deleteResume(w http.ResponseWriter, r *http.Request) {
 
 func (h *handler) failResume(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, usecase.ErrResumeTooLarge):
+		writeError(w, http.StatusRequestEntityTooLarge, "Resume files can be at most 10 MB")
 	case errors.Is(err, usecase.ErrUnsupportedResume):
 		writeError(w, http.StatusUnsupportedMediaType, "Upload a .docx, .txt or .md file")
 	case errors.Is(err, usecase.ErrUnreadableResume):
