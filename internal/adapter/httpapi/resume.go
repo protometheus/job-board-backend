@@ -1,0 +1,136 @@
+package httpapi
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"io"
+	"mime"
+	"net/http"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/protometheus/claude-poc-backend/internal/usecase"
+)
+
+// ResumeManager is what the HTTP layer needs from the resume use case.
+type ResumeManager interface {
+	Upload(ctx context.Context, filename string, content []byte) (usecase.StoredResume, error)
+	Get(ctx context.Context) (usecase.StoredResume, bool, error)
+	Delete(ctx context.Context) (bool, error)
+}
+
+// maxResumeBodyBytes fits a usecase.MaxResumeBytes file in base64 (4/3 larger)
+// plus the JSON around it. Every other route keeps maxBodyBytes.
+const maxResumeBodyBytes = 3 << 20
+
+const maxFilenameRunes = 200
+
+func registerResumeRoutes(mux *http.ServeMux, h *handler) {
+	mux.HandleFunc("GET /api/resume", h.getResume)
+	mux.HandleFunc("PUT /api/resume", h.uploadResume)
+	mux.HandleFunc("DELETE /api/resume", h.deleteResume)
+}
+
+// readJSONBody enforces a JSON content type and a size cap, writing the error
+// response itself when it returns false.
+func readJSONBody(w http.ResponseWriter, r *http.Request, limit int64) ([]byte, bool) {
+	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
+		writeError(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
+		return nil, false
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
+	if err != nil {
+		writeError(w, http.StatusRequestEntityTooLarge, "Request body too large")
+		return nil, false
+	}
+	if len(strings.TrimSpace(string(body))) > 0 && !json.Valid(body) {
+		writeError(w, http.StatusBadRequest, "Invalid JSON")
+		return nil, false
+	}
+	return body, true
+}
+
+// getResume: GET /api/resume returns the saved interpretation, or 404.
+func (h *handler) getResume(w http.ResponseWriter, r *http.Request) {
+	saved, ok, err := h.resumes.Get(r.Context())
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	if !ok {
+		writeError(w, http.StatusNotFound, "No resume uploaded")
+		return
+	}
+	writeJSON(w, http.StatusOK, presentResume(saved))
+}
+
+type uploadRequest struct {
+	Filename      string `json:"filename"`
+	ContentBase64 string `json:"contentBase64"`
+}
+
+// uploadResume: PUT /api/resume with JSON {filename, contentBase64}.
+func (h *handler) uploadResume(w http.ResponseWriter, r *http.Request) {
+	body, ok := readJSONBody(w, r, maxResumeBodyBytes)
+	if !ok {
+		return
+	}
+	var req uploadRequest
+	if err := json.Unmarshal(body, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "Invalid JSON")
+		return
+	}
+	name := baseName(strings.TrimSpace(req.Filename))
+	if name == "" || utf8.RuneCountInString(name) > maxFilenameRunes || !utf8.ValidString(name) {
+		writeError(w, http.StatusBadRequest, "filename must be 1–200 characters")
+		return
+	}
+	content, err := base64.StdEncoding.DecodeString(req.ContentBase64)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "contentBase64 must be base64")
+		return
+	}
+	saved, err := h.resumes.Upload(r.Context(), name, content)
+	if err != nil {
+		h.failResume(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, presentResume(saved))
+}
+
+// deleteResume: DELETE /api/resume (JSON body "{}", like every state change).
+func (h *handler) deleteResume(w http.ResponseWriter, r *http.Request) {
+	if _, ok := readJSONBody(w, r, maxBodyBytes); !ok {
+		return
+	}
+	deleted, err := h.resumes.Delete(r.Context())
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"deleted": deleted})
+}
+
+func (h *handler) failResume(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, usecase.ErrUnsupportedResume):
+		writeError(w, http.StatusUnsupportedMediaType, "Upload a .docx, .txt or .md file")
+	case errors.Is(err, usecase.ErrUnreadableResume):
+		h.log.Info("resume rejected", "err", err)
+		writeError(w, http.StatusUnprocessableEntity, "The resume file could not be read")
+	case errors.Is(err, usecase.ErrNoSkillsFound):
+		writeError(w, http.StatusUnprocessableEntity, "No skills were recognized in this resume")
+	default:
+		h.fail(w, err)
+	}
+}
+
+// baseName drops any directory part a browser or client sent.
+func baseName(name string) string {
+	if i := strings.LastIndexAny(name, `/\`); i >= 0 {
+		return name[i+1:]
+	}
+	return name
+}

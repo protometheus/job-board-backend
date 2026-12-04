@@ -73,13 +73,15 @@ type BoardSearch struct {
 	log      *slog.Logger
 	activity *activity // board fetches and searches, for the status report
 	locks    *keyedLocks
+	resumes  ResumeReader // nil disables match scores
 }
 
-// BoardSearchDeps are BoardSearch's dependencies. History may be nil.
+// BoardSearchDeps are BoardSearch's dependencies. History and Resumes may be nil.
 type BoardSearchDeps struct {
 	Sources  []JobSource
 	Cache    Cache
 	History  PostingHistory
+	Resumes  ResumeReader
 	Now      Clock
 	PageSize int
 	Log      *slog.Logger
@@ -98,7 +100,7 @@ func NewBoardSearch(d BoardSearchDeps) *BoardSearch {
 		d.Log = slog.Default()
 	}
 	return &BoardSearch{sources: d.Sources, byID: byID, cache: d.Cache, memo: newMemoizer(d.Cache), history: d.History,
-		now: d.Now, pageSize: d.PageSize, log: d.Log, activity: newActivity(d.Sources), locks: newKeyedLocks()}
+		now: d.Now, pageSize: d.PageSize, log: d.Log, activity: newActivity(d.Sources), locks: newKeyedLocks(), resumes: d.Resumes}
 }
 
 // Boards lists the selectable boards in display order.
@@ -163,6 +165,7 @@ func (s *BoardSearch) Search(ctx context.Context, p SearchParams) (SearchPage, e
 	page := min(max(1, p.Page), pages)
 	start := min((page-1)*s.pageSize, len(v.jobs))
 	end := min(start+s.pageSize, len(v.jobs))
+	s.scoreMatches(ctx, v.jobs[start:end])
 	return SearchPage{Jobs: v.jobs[start:end], Total: len(v.jobs), Page: page, PageSize: s.pageSize,
 		HasMore: end < len(v.jobs) || len(result.Cursors) > 0, Sort: sortKey, MaxAge: maxAgeKey,
 		NearMaxCount: v.nearMax, Sources: v.sources, Cached: fromCache, SearchedAt: result.SearchedAt}, nil

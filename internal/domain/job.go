@@ -46,4 +46,5 @@ type RankedJob struct {
 	LastRepostedAt *time.Time // newest posting time when RepostCount > 0
 	AgeDays        *float64   // nil when the board gave no posting time
 	NearMaxAge     bool       // in the oldest third of the chosen age window
+	Match          *Match     // fit with the uploaded resume; nil when there's none or too little to judge
 }

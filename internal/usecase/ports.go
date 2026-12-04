@@ -58,3 +58,30 @@ type PostingHistory interface {
 
 // Clock returns the current time; injected so tests are deterministic.
 type Clock func() time.Time
+
+// StoredResume is the saved interpretation of the uploaded resume. The file
+// and its text are never stored.
+type StoredResume struct {
+	Filename           string
+	UploadedAt         time.Time
+	InterpreterVersion int
+	Profile            domain.ResumeProfile
+}
+
+// ResumeReader loads the saved resume; ok is false when none is saved.
+type ResumeReader interface {
+	Load(ctx context.Context) (r StoredResume, ok bool, err error)
+}
+
+// ResumeStore keeps the one saved resume.
+type ResumeStore interface {
+	ResumeReader
+	Save(ctx context.Context, r StoredResume) error
+	Delete(ctx context.Context) (deleted bool, err error)
+}
+
+// TextExtractor turns an uploaded file into plain text. It returns an error
+// wrapping ErrUnsupportedResume or ErrUnreadableResume for bad files.
+type TextExtractor interface {
+	Extract(filename string, content []byte) (string, error)
+}

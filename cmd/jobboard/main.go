@@ -19,6 +19,7 @@ import (
 
 	"github.com/protometheus/claude-poc-backend/internal/adapter/boards"
 	"github.com/protometheus/claude-poc-backend/internal/adapter/httpapi"
+	"github.com/protometheus/claude-poc-backend/internal/adapter/resumetext"
 	"github.com/protometheus/claude-poc-backend/internal/adapter/storage/sqlite"
 	"github.com/protometheus/claude-poc-backend/internal/config"
 	"github.com/protometheus/claude-poc-backend/internal/usecase"
@@ -46,7 +47,7 @@ func run(log *slog.Logger) error {
 	}
 	defer db.Close()
 
-	cache, history := db.Cache(), db.History()
+	cache, history, resumes := db.Cache(), db.History(), db.Resumes()
 	// Every run starts with an empty cache so results are never stale after a restart.
 	cleared, err := cache.Clear(ctx)
 	if err != nil {
@@ -62,17 +63,20 @@ func run(log *slog.Logger) error {
 		Sources:  boards.All(boards.NewClient(15 * time.Second)),
 		Cache:    cache,
 		History:  history,
+		Resumes:  resumes,
 		Now:      time.Now,
 		PageSize: cfg.PageSize,
 		Log:      log,
 	})
+
+	resume := usecase.NewResumeService(usecase.ResumeDeps{Store: resumes, Extract: resumetext.Extractor{}, Now: time.Now, Log: log})
 
 	status := usecase.NewStatusService(usecase.StatusDeps{Search: search, Storage: db, Now: time.Now,
 		StartedAt: startedAt, Version: version(), Log: log})
 
 	srv := &http.Server{
 		Addr: cfg.Addr(),
-		Handler: httpapi.NewHandler(httpapi.Deps{Search: search, Status: status,
+		Handler: httpapi.NewHandler(httpapi.Deps{Search: search, Status: status, Resumes: resume,
 			AllowedHosts: cfg.AllowedHosts(), AllowedOrigins: cfg.AllowedOrigins, Log: log}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,

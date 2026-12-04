@@ -47,6 +47,9 @@ internal/config         environment → validated Config
    - Repost identity and clustering: `domain/reposts.go`
    - Remote-friendly and location narrowing: `domain/remote.go`
    - Age window: `domain/age.go`
+   - Skill catalog (shared by resumes and jobs): `domain/skills.go`, matched by `domain/skillmatch.go`
+   - Resume interpretation: `domain/resume.go` (bump `InterpreterVersion` when it or the catalog changes)
+   - Resume-to-job match score: `domain/match.go`
 
    Never re-implement or "tweak" a policy in an adapter or handler.
 3. **Use cases orchestrate; they don't do I/O.** `usecase.BoardSearch` fetches through the `JobSource` port, caches through `Cache`, records through `PostingHistory`, and reads time through `Clock`. All of these are interfaces declared in `usecase/ports.go`, by the consumer.
@@ -88,7 +91,12 @@ internal/config         environment → validated Config
     - Bump `searchCacheVersion` when cached filtering, ranking or the stored shape changes.
     - The cache is cleared on every start and by `POST /api/cache/clear`.
     - The posting history is separate: it persists across restarts and Refresh, and keeps 180 days.
+    - Resume match scores are computed per returned page, after the cache, so uploading a resume never refetches.
 15. **Minimal dependencies.** Prefer the standard library (`net/http`, `encoding/json`, `encoding/xml`, `log/slog`, `database/sql`). The only third-party module is `modernc.org/sqlite`, a pure-Go driver chosen to avoid cgo. Justify any new module in its PR, pin an exact version at least two weeks old, and run `go mod tidy`.
+16. **Resumes are personal data.**
+    - Store only the interpretation (`resume` table, one row); never the file or its text, and never log resume content.
+    - Extraction (`adapter/resumetext`) uses the standard library only and caps unpacked sizes.
+    - Resume data never leaves the machine: no outbound requests with it.
 
 ## Testing defaults
 
@@ -165,7 +173,7 @@ When a finished change here alters the API contract with `claude-poc`, start the
 4. **Validate input at the boundary.**
    - Query parameters must appear once, are trimmed and length-capped.
    - `sources`, `sort` and `maxAge` come from allowlists, and `page` matches `^[1-9][0-9]{0,3}$`.
-   - Request bodies are capped at 10 KB.
+   - Request bodies are capped at 10 KB. The one exception is `PUT /api/resume` (3 MB, for a base64 file of at most 2 MB).
 5. **SQL safety.**
    - Only parameterized statements in `adapter/storage/sqlite`. Never build SQL with string formatting.
    - The database file is mode `0600` and its directory `0700`.
