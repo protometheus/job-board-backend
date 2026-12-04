@@ -55,6 +55,49 @@ func newServerWithStatus(r usecase.StatusReport) http.Handler {
 	return NewHandler(Deps{Search: &fakeSearch{}, Status: fakeStatus{r}, AllowedHosts: []string{host}, AllowedOrigins: []string{appOrigin}})
 }
 
+func TestStatusPage(t *testing.T) {
+	h := newServerWithStatus(usecase.StatusReport{State: usecase.StateOK})
+
+	page := do(h, "GET", "/status", nil, "")
+	if page.Code != 200 || !strings.HasPrefix(page.Header().Get("Content-Type"), "text/html") ||
+		!strings.Contains(page.Body.String(), `<script src="/status/status.js">`) {
+		t.Fatalf("page = %d %q", page.Code, page.Header().Get("Content-Type"))
+	}
+	csp := page.Header().Get("Content-Security-Policy")
+	for _, want := range []string{"default-src 'none'", "script-src 'self'", "connect-src 'self'", "frame-ancestors 'none'"} {
+		if !strings.Contains(csp, want) {
+			t.Errorf("page CSP %q missing %q", csp, want)
+		}
+	}
+	if strings.Contains(csp, "unsafe-inline") || strings.Contains(page.Body.String(), "<script>") || strings.Contains(page.Body.String(), "style=") {
+		t.Error("the page must not use inline scripts or styles")
+	}
+
+	for path, ctype := range map[string]string{"/status/status.js": "text/javascript", "/status/status.css": "text/css"} {
+		rec := do(h, "GET", path, nil, "")
+		if rec.Code != 200 || !strings.HasPrefix(rec.Header().Get("Content-Type"), ctype) || rec.Body.Len() == 0 {
+			t.Errorf("%s = %d %q", path, rec.Code, rec.Header().Get("Content-Type"))
+		}
+	}
+	if js := do(h, "GET", "/status/status.js", nil, "").Body.String(); strings.Contains(js, "innerHTML") {
+		t.Error("the page script must render with textContent, never innerHTML")
+	}
+
+	root := do(h, "GET", "/", nil, "")
+	if root.Code != http.StatusFound || root.Header().Get("Location") != "/status" {
+		t.Errorf("/ = %d → %q, want redirect to /status", root.Code, root.Header().Get("Location"))
+	}
+	if rec := do(h, "GET", "/status", map[string]string{"Host": "evil.example:8080"}, ""); rec.Code != 403 {
+		t.Errorf("the page must keep the Host guard, got %d", rec.Code)
+	}
+	if rec := do(h, "GET", "/api/boards", nil, ""); rec.Header().Get("Content-Security-Policy") != "default-src 'none'; frame-ancestors 'none'" {
+		t.Errorf("JSON responses keep the strict CSP, got %q", rec.Header().Get("Content-Security-Policy"))
+	}
+	if rec := do(newServer(&fakeSearch{}), "GET", "/status", nil, ""); rec.Code != 404 {
+		t.Errorf("without a status reporter there is no page, got %d", rec.Code)
+	}
+}
+
 func TestStatusEndpoint(t *testing.T) {
 	started := time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
 	fetched := started.Add(time.Hour)

@@ -21,7 +21,7 @@ The **Job Boards API** for the [`claude-poc`](https://github.com/protometheus/cl
 ## Run
 
 ```bash
-go run ./cmd/jobboard        # → http://127.0.0.1:8080
+go run ./cmd/jobboard        # → http://127.0.0.1:8080  (status page: http://127.0.0.1:8080/status)
 ```
 
 Configuration comes from environment variables, all optional:
@@ -43,6 +43,7 @@ Configuration comes from environment variables, all optional:
 | GET | `/api/boards/search` | Query: `q`, `location`, `sources` (comma-separated board ids, required), `sort` (`relevance`/`newest`/`title`/`company`), `page`, `maxAge` (`1`/`3`/`7`/`14`/`30`/`90`/`any`, default `30`). Returns `{ count, jobs, total, page, pages, pageSize, sort, maxAge, nearMaxCount, sources, cached, searchedAt }`. Each job has `ageDays`, `nearMaxAge`, `repostCount` and `lastRepostedAt`. |
 | POST | `/api/cache/clear` | Empty the result cache. JSON body `{}`; needs an allowed `Origin`. Returns `{ cleared }` |
 | GET | `/api/status` | Health and activity: `status` (`ok` / `degraded` when a board's last fetch failed / `down` when storage is unavailable), `version`, `startedAt`, `uptimeSeconds`, `storage` (`ok`, `cacheEntries`, `historyPostings`), `searches` (`total`, `cached`, `lastAt`), `summary` and per-board `boards` (`state` `ok`/`failing`/`idle`, `fetches`, `failures`, `lastFetchAt`, `lastSuccessAt`, `lastJobCount`, `lastError`). HTTP 503 when down. Board errors are short, generic descriptions ("HTTP 404", "Timed out"); details stay in the log. |
+| GET | `/status` | **Status page** (HTML): live view of `/api/status` with a heartbeat, ticking uptime, response time and a per-board table. `/` redirects here. |
 | GET | `/healthz` | Liveness check (`{ status: "ok" }`) |
 
 Requests must use `127.0.0.1:<port>` or `localhost:<port>` as the `Host`.

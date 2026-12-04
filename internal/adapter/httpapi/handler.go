@@ -52,6 +52,7 @@ func NewHandler(d Deps) http.Handler {
 	mux.HandleFunc("POST /api/cache/clear", h.clearCache)
 	if d.Status != nil {
 		mux.HandleFunc("GET /api/status", h.status)
+		registerStatusPage(mux)
 	}
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) { writeError(w, http.StatusNotFound, "Not found") })
 

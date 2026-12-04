@@ -6,10 +6,10 @@ Guidance for Claude (and humans) working in this repository.
 
 `claude-poc-backend` is the **Job Boards API**: a local-only Go service that searches 15 public job boards and returns **US-eligible, remote-friendly tech jobs**. Results are paginated (250 max, 25 per page), filtered by age, ranked by relevance, and marked when a job has been reposted. The web app in the `claude-poc` repo is its only client: its Express server proxies `/api/*` to this service on `127.0.0.1`.
 
-`GET /api/status` reports health and activity (`usecase/status.go`, with fetch and search tracking in `usecase/activity.go`); the web app's Status page shows it. Status data stays generic: board errors are short categories ("HTTP 404", "Timed out"), never raw error messages, URLs or stack traces.
+`GET /api/status` reports health and activity (`usecase/status.go`, with fetch and search tracking in `usecase/activity.go`); the service's own **status page** at `/status` shows it (`adapter/httpapi/page.go` + `web/`; `/` redirects there). Status data stays generic: board errors are short categories ("HTTP 404", "Timed out"), never raw error messages, URLs or stack traces.
 
 Commands:
-- `go run ./cmd/jobboard` starts the service on `http://127.0.0.1:8080`.
+- `go run ./cmd/jobboard` starts the service on `http://127.0.0.1:8080`. Its status page is at `http://127.0.0.1:8080/status`.
 - `go test ./...` runs the tests.
 - `gofmt -l .` and `go vet ./...` are the static checks.
 
@@ -121,7 +121,12 @@ These are the user's settings for this project. Change them only when the user a
    - Never send personal data to a job board.
 3. **Treat all third-party data as untrusted.**
    - Every record passes through `newJob`: text is stripped of tags and entity-decoded, descriptions become plain text via `htmlToText` (scripts and styles removed), and only `https:` URLs are kept.
-   - Responses are JSON only, with `Content-Security-Policy: default-src 'none'` and `nosniff`.
+   - The API responds with JSON only, under `Content-Security-Policy: default-src 'none'` and `nosniff`.
+   - **The status page is the one exception.** It's static HTML, CSS and JS embedded in the binary (`adapter/httpapi/web/`), with no server-side templates.
+     - It reads only `/api/status` from its own origin.
+     - Its CSP (`pageCSP`) allows scripts, styles and API calls from `'self'` only. Never add inline scripts, inline styles or `unsafe-inline`.
+     - It renders with `textContent` / `createElement` only; never use `innerHTML`.
+     - It's read-only: it makes no requests that change state.
 4. **Validate input at the boundary.**
    - Query parameters must appear once, are trimmed and length-capped.
    - `sources`, `sort` and `maxAge` come from allowlists, and `page` matches `^[1-9][0-9]{0,3}$`.
