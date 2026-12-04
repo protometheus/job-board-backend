@@ -60,7 +60,7 @@ var weWorkRemotelyFeeds = []string{
 
 func weWorkRemotely() *provider {
 	return rssBoard(domain.Board{ID: "weworkremotely", Name: "We Work Remotely", Homepage: "https://weworkremotely.com"},
-		2, weWorkRemotelyFeeds, func(it rssItem) rawJob {
+		3, weWorkRemotelyFeeds, func(it rssItem) rawJob {
 			// Titles look like "Company: Job Title".
 			title, company := it.Title(), ""
 			if i := strings.Index(title, ": "); i > 0 {

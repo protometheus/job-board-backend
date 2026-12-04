@@ -158,11 +158,15 @@ func newJob(board domain.Board, r rawJob) (domain.Job, bool) {
 	}
 	description := htmlToText(r.Description)
 	company := cleanText(r.Company, 120)
+	salary := cleanText(r.Salary, 60)
+	if salary == "" {
+		salary = salaryFromText(description)
+	}
 	search := strings.ToLower(strings.Join([]string{title, company, strings.Join(tagsOut, " "), truncate(description, 3000)}, " "))
 	return domain.Job{
 		ID: board.ID + ":" + id, Source: board.ID, SourceName: board.Name,
 		Title: title, Company: company, Location: cleanText(r.Location, 200),
-		WorkplaceType: cleanText(r.WorkplaceType, 20), PostedAt: r.PostedAt, Salary: cleanText(r.Salary, 60),
+		WorkplaceType: cleanText(r.WorkplaceType, 20), PostedAt: r.PostedAt, Salary: salary,
 		Tags: tagsOut, URL: link, Description: description, SearchText: search,
 	}, true
 }
