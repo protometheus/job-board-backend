@@ -1,0 +1,140 @@
+# CLAUDE.md
+
+Guidance for Claude (and humans) working in this repository.
+
+## What this service is
+
+`claude-poc-backend` is the **Job Boards API**: a local-only Go service that searches 15 public job boards and returns **US-eligible, remote-friendly tech jobs**. Results are paginated (250 max, 25 per page), filtered by age, ranked by relevance, and marked when a job has been reposted. The web app in the `claude-poc` repo is its only client: its Express server proxies `/api/*` to this service on `127.0.0.1`.
+
+Commands:
+- `go run ./cmd/jobboard` starts the service on `http://127.0.0.1:8080`.
+- `go test ./...` runs the tests.
+- `gofmt -l .` and `go vet ./...` are the static checks.
+
+**Go version:** `go.mod` is the single source of truth, and CI reads it. Change it only on request.
+
+## Clean architecture
+
+The code is organized in layers. **Dependencies point inward only**:
+
+```
+cmd/jobboard            composition root: builds adapters, wires them into use cases, starts the server
+internal/adapter/...    HTTP API, job board clients, SQLite storage (implement the ports)
+internal/usecase        application logic + the ports (interfaces) it needs
+internal/domain         entities and pure business policies
+internal/config         environment → validated Config
+```
+
+| Layer | May import | Must never import |
+|---|---|---|
+| `domain` | standard library only (no I/O packages) | any other internal package; `net/http`, `database/sql`, `os`, `encoding/xml` |
+| `usecase` | `domain` | adapters, `config`, `cmd`; any I/O package (`net/http`, `database/sql`, `os`) |
+| `adapter/*` | `usecase`, `domain` | other adapters, `cmd` |
+| `config` | standard library | anything internal |
+| `cmd/jobboard` | everything | — (nothing imports `cmd`) |
+
+`internal/architecture_test.go` enforces this table. If it fails, fix the dependency direction; don't loosen the test.
+
+### Rules
+
+1. **The domain is pure.** Entities (`Job`, `Board`, `RankedJob`) and policies (US eligibility, remote-friendliness, tech roles, relevance, reposts, age) are plain functions over values. No I/O, no clocks (pass `now` in), no logging, no framework types. Every policy is unit-testable with literals.
+2. **Each business rule lives in exactly one place:**
+   - US-only eligibility: `domain/usonly.go`
+   - Tech-only roles: `domain/techroles.go`
+   - Keyword matching and scoring: `domain/relevance.go`
+   - Repost identity and clustering: `domain/reposts.go`
+   - Remote-friendly and location narrowing: `domain/remote.go`
+   - Age window: `domain/age.go`
+
+   Never re-implement or "tweak" a policy in an adapter or handler.
+3. **Use cases orchestrate; they don't do I/O.** `usecase.BoardSearch` fetches through the `JobSource` port, caches through `Cache`, records through `PostingHistory`, and reads time through `Clock`. All of these are interfaces declared in `usecase/ports.go`, by the consumer.
+4. **Adapters implement ports and translate; they decide nothing.**
+   - **Board providers** (`adapter/boards`) fetch, sanitize and map records into `domain.Job`. They don't filter or rank.
+   - **The SQLite adapter** (`adapter/storage/sqlite`) stores data.
+   - **The HTTP adapter** (`adapter/httpapi`) validates input, calls the use case and presents DTOs.
+5. **DTOs at the boundary.** Domain types never go straight onto the wire: `httpapi/presenter.go` maps them to response DTOs, so internal fields like `SearchText` never leak, and JSON shapes can change without touching the domain. Request parsing likewise produces `usecase.SearchParams`, never domain types.
+6. **One composition root.** Only `cmd/jobboard/main.go` constructs concrete adapters (HTTP client, SQLite, providers) and injects them. No package-level singletons, no `init()` side effects beyond compiling regexes and building lookup tables, and no globals holding state.
+7. **Configuration is read once.** Only `internal/config` reads environment variables. Everything else receives values through constructors.
+8. **Dependency injection and testability.** Constructors take their dependencies (`NewBoardSearch(BoardSearchDeps{...})`, `NewHandler(Deps{...})`). Tests use in-memory fakes for ports and `:memory:` SQLite. A use case test must never need the network or a real database.
+9. **Context and errors.**
+   - Every I/O path takes a `context.Context` as its first parameter and respects cancellation.
+   - Wrap errors with context (`fmt.Errorf("decoding %s: %w", ...)`).
+   - Compare with `errors.Is` / `errors.As`. Sentinel errors such as `usecase.ErrNoValidSources` belong to the layer that defines the meaning.
+   - Handlers map errors to HTTP status codes.
+10. **Interfaces are small and owned by the consumer.** Define an interface where it's used (`httpapi.BoardSearcher`, `usecase.JobSource`), with only the methods that consumer needs. Don't export interfaces "just in case".
+11. **Concurrency is explicit and bounded.** Board fetches run in parallel goroutines joined with a `sync.WaitGroup`. Concurrent requests for the same cached key share one fetch (`usecase/memo.go`). Shared state is guarded by a mutex or confined to one goroutine. `go test -race` must pass.
+12. **Small packages and files.** Keep files under about 250 lines and functions short. Split by responsibility, not by type. No dead code, no commented-out code, no placeholder variables.
+13. **Adding a job board:**
+    - write a constructor in `adapter/boards` (`api_boards.go` for JSON APIs, `rss_boards.go` with `rssBoard()` for RSS),
+    - list it in `boards.All`,
+    - add its host to `AllowedHosts`,
+    - add a fixture test (the allowlist test checks request hosts automatically).
+
+    Only add boards that are public (no key or account) and that expose a location, or an explicit US-eligibility statement, plus a posting date. Bump a provider's `version` when its query or mapping changes.
+14. **Cache, then shape.**
+    - Each full search is memoized, uncapped. Age filter → 250 cap (by relevance) → sort → page are all applied after the cache, so paging, sorting and the age filter never refetch.
+    - Bump `searchCacheVersion` when cached filtering or ranking changes.
+    - The cache is cleared on every start and by `POST /api/cache/clear`.
+    - The posting history is separate: it persists across restarts and Refresh, and keeps 180 days.
+15. **Minimal dependencies.** Prefer the standard library (`net/http`, `encoding/json`, `encoding/xml`, `log/slog`, `database/sql`). The only third-party module is `modernc.org/sqlite`, a pure-Go driver chosen to avoid cgo. Justify any new module in its PR, pin an exact version at least two weeks old, and run `go mod tidy`.
+
+## Testing defaults
+
+These are the user's settings for this project. Change them only when the user asks.
+
+- **Run tests automatically after changes: no.** Don't run the suite after each edit, before committing, or before opening a PR. Run tests only when:
+  - the user invokes `/run-tests` (`.claude/skills/run-tests/`),
+  - the user explicitly asks, or
+  - a change is **large** (next rule).
+- **Large changes: invoke the `run-tests` skill once, when the change is finished.** Run it after the last edit and before reporting the work as done, committing or opening a PR. Measure the whole change against GitHub's `main` (`git fetch -q origin main`, then `git diff --numstat origin/main...HEAD` and `git diff --numstat`). A change is large if **any** of these is true:
+  1. it changes **3 or more Go files** outside `_test.go`;
+  2. it adds or changes **150 or more lines** of non-test Go code;
+  3. it touches `internal/domain/`, `internal/usecase/`, `adapter/httpapi/`, `adapter/boards/client.go`, `adapter/boards/normalize.go`, `adapter/storage/` or `cmd/`;
+  4. it adds or removes a job board, or changes `go.mod` / `go.sum` or `.github/workflows/`;
+  5. it moves or renames packages or files.
+
+  Everything else counts as small and gets no test run: docs only, comments, or a fix of about 30 lines or fewer in one non-core file.
+- **Still write tests.** New behavior gets a test, even when the tests aren't run.
+- **CI runs gofmt, vet and `go test -race` on every PR and merge.** Report CI results when you open or merge a PR.
+
+## Reviews
+
+- **Invoke the `review-pr` skill (`.claude/skills/review-pr/`) on every change, once it's finished.** Run it after the last edit and before committing, opening a PR, or reporting the work as done.
+- **Order:** edits → `run-tests` if large → `review-pr` → commit / PR.
+- **If a PR exists,** the review is posted on it as one comment (marker `<!-- claude-review -->`), which later reviews update in place.
+- **The review never merges.** Merging needs the user's request.
+
+## Security rules
+
+1. **Local-only.**
+   - The service binds to `127.0.0.1` by default. Don't change the default to `0.0.0.0`.
+   - `httpapi.localOnly` guards every route:
+     - **Host check:** the `Host` header must be `127.0.0.1:<port>` or `localhost:<port>`. This blocks DNS rebinding.
+     - **Origin check:** every non-GET request needs an `Origin` from `ALLOWED_ORIGINS` (the web app; the proxy forwards it). This blocks CSRF.
+   - State-changing endpoints accept only `application/json`.
+   - Never add CORS headers, and never let a GET request change state.
+2. **Outbound requests: fixed allowlist only (no SSRF).**
+   - All board traffic goes through `boards.Client`: HTTPS to `AllowedHosts` only, no redirects, a timeout, a response-size cap, and a generic User-Agent.
+   - Never build an outbound host from user input.
+   - Never send personal data to a job board.
+3. **Treat all third-party data as untrusted.**
+   - Every record passes through `newJob`: text is stripped of tags and entity-decoded, descriptions become plain text via `htmlToText` (scripts and styles removed), and only `https:` URLs are kept.
+   - Responses are JSON only, with `Content-Security-Policy: default-src 'none'` and `nosniff`.
+4. **Validate input at the boundary.**
+   - Query parameters must appear once, are trimmed and length-capped.
+   - `sources`, `sort` and `maxAge` come from allowlists, and `page` matches `^[1-9][0-9]{0,3}$`.
+   - Request bodies are capped at 10 KB.
+5. **SQL safety.**
+   - Only parameterized statements in `adapter/storage/sqlite`. Never build SQL with string formatting.
+   - The database file is mode `0600` and its directory `0700`.
+6. **Generic errors to clients.** Log details server-side with `slog`, and return generic messages. One failing board reports "Unavailable right now" and never fails the whole search. Panics are recovered and returned as a 500.
+7. **No secrets.** No credentials are needed anywhere. `.env` files and `data/` are gitignored. Check `git status` before committing.
+8. **Respect each job board's terms.**
+   - Credit the board by name and link to the original posting (Remotive, Remote OK and Jobicy require this).
+   - No board logos (Remote OK's is trademarked).
+   - Keep each provider's TTL. Remotive asks for at most about 4 requests a day, hence 12 h.
+   - Use the boards' APIs and feeds; never scrape individual job pages.
+9. **Server hardening.**
+   - Keep the `http.Server` read, write and idle timeouts, and graceful shutdown on SIGINT/SIGTERM.
+   - Don't use `http.ListenAndServe` without timeouts.
+10. **CI least privilege.** The workflow defaults to `contents: read`, and only the comment job gets `pull-requests: write` (fork PRs are skipped). Never add secrets, and never use `pull_request_target`.

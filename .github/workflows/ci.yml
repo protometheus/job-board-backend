@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  pull_request:
+    # Default types plus ready_for_review. Draft PRs trigger these events too.
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    # Runs when a PR is merged into main.
+    branches: [main]
+
+# Cancel superseded runs for the same PR/branch.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Least privilege by default; the comment job opts in to PR write access.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Go
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # go.mod is the single source of truth for the Go version.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "Run gofmt -w on:"; echo "$unformatted"; exit 1; fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: Run tests
+        id: tests
+        shell: bash
+        run: |
+          set +e
+          go test -race -json ./... > test.json
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Summarize results
+        if: always()
+        shell: bash
+        run: |
+          go run ./tools/testsummary test.json "${{ steps.tests.outputs.exit_code }}" "$(go env GOVERSION)" > summary.md
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-summary
+          path: summary.md
+          retention-days: 7
+
+      - name: Fail if tests failed
+        shell: bash
+        run: grep -q '^### ✅' summary.md
+
+  comment:
+    name: PR comment
+    needs: test
+    # Post on PRs (including drafts). Skip forks, whose token can't write comments.
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: test-summary*
+          path: summaries
+
+      - name: Create or update the test results comment
+        uses: actions/github-script@v7
+        env:
+          RESULT: ${{ needs.test.result }}
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const marker = '<!-- tests-summary-comment -->';
+
+            const parts = [];
+            if (fs.existsSync('summaries')) {
+              for (const dir of fs.readdirSync('summaries').sort()) {
+                const file = path.join('summaries', dir, 'summary.md');
+                if (fs.existsSync(file)) parts.push(fs.readFileSync(file, 'utf8').trim());
+              }
+            }
+            // The banner must agree with every section: the job succeeded AND no summary reports a problem.
+            const ok = process.env.RESULT === 'success' && parts.length > 0 && parts.every((p) => p.startsWith('### ✅'));
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const sha = context.payload.pull_request.head.sha.slice(0, 7);
+            const body = [
+              marker,
+              `## ${ok ? '✅ Tests passed' : '❌ Tests failed'}`,
+              '',
+              parts.length ? parts.join('\n\n') : '_No test summaries were produced (gofmt, vet or the build may have failed). See the run log._',
+              '',
+              `<sub>Commit ${sha} · [View run](${runUrl}) · Updated ${new Date().toISOString().replace('T', ' ').slice(0, 16)} UTC</sub>`,
+            ].join('\n');
+
+            // Update the existing comment instead of adding a new one each run.
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+            const existing = comments.find((c) => c.user.type === 'Bot' && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
