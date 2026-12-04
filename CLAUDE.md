@@ -106,6 +106,16 @@ These are the user's settings for this project. Change them only when the user a
 - **If a PR exists,** the review is posted on it as one comment (marker `<!-- claude-review -->`), which later reviews update in place.
 - **The review never merges.** Merging needs the user's request.
 
+## Cross-repo changes
+
+When a finished change here alters the API contract with `claude-poc`, start the **`contract-sync`** agent (`.claude/agents/contract-sync.md`) **in the background**. That covers a route, method, parameter, request body, response field, status code or error shape.
+
+- Give it the source repo, the branch or PR number, and what changed.
+- It makes the matching change in `claude-poc` in its own worktree, tests and reviews it under that repo's rules, and opens the PR.
+- It merges the PR once CI passes, the review has no must-fix findings, and the merge order allows it. The side that adds merges first.
+- It never merges the source PR unless the user asked for that.
+- Changes that don't touch the contract need no agent.
+
 ## Security rules
 
 1. **Local-only.**
