@@ -138,3 +138,28 @@ These are the user's settings for this project. Change them only when the user a
    - Keep the `http.Server` read, write and idle timeouts, and graceful shutdown on SIGINT/SIGTERM.
    - Don't use `http.ListenAndServe` without timeouts.
 10. **CI least privilege.** The workflow defaults to `contents: read`, and only the comment job gets `pull-requests: write` (fork PRs are skipped). Never add secrets, and never use `pull_request_target`.
+
+## Token efficiency
+
+Maintained by the **`token-audit`** agent (`.claude/agents/token-audit.md`). Start it in the background once a **large** change is finished and its PR is open. It measures the session with `claude-poc/.claude/scripts/token_usage.py` and refines these rules. These rules make work cheaper; they never skip tests, reviews or safety checks.
+
+1. **Batch:** make independent tool calls in one response and combine shell steps into one command. Every turn re-reads the whole context: the first audit measured 640 turns averaging about 720k context, roughly 457M cache-read tokens against 1.4M output.
+2. **One feature per session:** start a fresh session, or `/compact`, between unrelated features or PRs. Don't carry one session across many.
+3. **Settle ownership before building:**
+   - The service's own UI, health and internals go in `claude-poc-backend`.
+   - The job search UI and the proxy go in `claude-poc`.
+   - If it's still unclear, ask once. (The status page was built in the web app, then moved: a whole PR thrown away.)
+4. **Don't re-read** files already in context (the first audit found the README read 6 times and CLAUDE.md 3 times). Find an anchor with `grep -n`, then edit by line or with Edit.
+5. **Read excerpts:** line ranges (`sed -n 'a,bp'`) or `grep -n` hits, not whole files. Never `cat` several files at once.
+6. **Filter output:**
+   - Tests: summary lines only (`| tail` or `| grep` for pass/fail counts).
+   - `git diff --stat` before any full diff.
+   - `| head` on anything that might be long.
+7. **On a test failure, rerun only that test file or package,** then the full suite once at the end (per Testing defaults).
+8. **Verify UI with headless DOM text checks first.** Take at most one screenshot per visual change.
+9. **Wait for CI with one `gh run watch` per PR.** Don't poll.
+10. **Keep PR bodies, review comments and final reports short:** summary bullets and the test plan, without repeating details.
+11. **Find, don't read:**
+    - routes: `grep -n 'HandleFunc' internal/adapter/httpapi/*.go`,
+    - a single test: `go test ./internal/<pkg> -run <Test>`,
+    - the API table: `grep -n '^| \(GET\|POST\)' README.md`.
