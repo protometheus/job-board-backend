@@ -192,12 +192,12 @@ Maintained by the **`token-audit`** agent (`.claude/agents/token-audit.md`). Sta
    - The job search UI and the proxy go in `claude-poc`.
    - If it's still unclear, ask once. (The status page was built in the web app, then moved: a whole PR thrown away.)
 4. **Don't re-read** files already in context (the first audit found the README read 6 times and CLAUDE.md 3 times). Find an anchor with `grep -n`, then edit by line or with Edit.
-5. **Read excerpts:** line ranges (`sed -n 'a,bp'`) or `grep -n` hits, not whole files. Never `cat` several files at once.
+5. **Read excerpts:** line ranges (`sed -n 'a,bp'`) or `grep -n` hits, not whole files. Never `cat` several files at once. This binds agents too: read a skill's steps with `grep -n`/`sed -n`, not `cat a.md b.md | head -150` (pr-shipper and contract-sync did that on PRs #9 and #10).
 6. **Filter output:**
    - Tests: summary lines only (`| tail` or `| grep` for pass/fail counts).
    - `git diff --stat` before any full diff.
    - `| head` on anything that might be long.
-7. **On a test failure, rerun only that test file or package,** then the full suite once at the end (per Testing defaults).
+7. **Run the full suite once per change.** When `pr-shipper` ships it, leave the run to `pr-shipper`; the main session doesn't run it too (PRs #9 and #10 each ran it twice). On a test failure, rerun only that test file or package, then the full suite once at the end (per Testing defaults).
 8. **Verify UI with headless DOM text checks first.** Take at most one screenshot per visual change.
 9. **Wait for CI with one `gh run watch` per PR.** Don't poll.
 10. **Keep PR bodies, review comments and final reports short:** summary bullets and the test plan, without repeating details.
