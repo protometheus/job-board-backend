@@ -64,6 +64,7 @@ func (s *BoardSearch) fetchSource(ctx context.Context, src JobSource, keywords s
 	key := fmt.Sprintf("provider:v%d:%s:%s", src.CacheVersion(), src.Board().ID, scope)
 	return s.memo.do(ctx, key, src.TTL(), dst, s.now, func(ctx context.Context) error {
 		jobs, err := src.FetchJobs(ctx, keywords)
+		s.activity.recordFetch(src.Board().ID, s.now(), len(jobs), err)
 		*dst = jobs
 		return err
 	})

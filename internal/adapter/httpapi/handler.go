@@ -28,8 +28,9 @@ type BoardSearcher interface {
 // Deps configures the handler.
 type Deps struct {
 	Search         BoardSearcher
-	AllowedHosts   []string // e.g. "127.0.0.1:8080"
-	AllowedOrigins []string // the web app's origins, e.g. "http://127.0.0.1:3000"
+	Status         StatusReporter // optional; enables GET /api/status
+	AllowedHosts   []string       // e.g. "127.0.0.1:8080"
+	AllowedOrigins []string       // the web app's origins, e.g. "http://127.0.0.1:3000"
 	Log            *slog.Logger
 }
 
@@ -40,7 +41,7 @@ func NewHandler(d Deps) http.Handler {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	h := &handler{search: d.Search, log: d.Log}
+	h := &handler{search: d.Search, statusReporter: d.Status, log: d.Log}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -49,14 +50,19 @@ func NewHandler(d Deps) http.Handler {
 	mux.HandleFunc("GET /api/boards", h.listBoards)
 	mux.HandleFunc("GET /api/boards/search", h.searchBoards)
 	mux.HandleFunc("POST /api/cache/clear", h.clearCache)
+	if d.Status != nil {
+		mux.HandleFunc("GET /api/status", h.status)
+		registerStatusPage(mux)
+	}
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) { writeError(w, http.StatusNotFound, "Not found") })
 
 	return recoverer(d.Log, securityHeaders(localOnly(lowerSet(d.AllowedHosts), lowerSet(d.AllowedOrigins), mux)))
 }
 
 type handler struct {
-	search BoardSearcher
-	log    *slog.Logger
+	search         BoardSearcher
+	statusReporter StatusReporter
+	log            *slog.Logger
 }
 
 func (h *handler) listBoards(w http.ResponseWriter, _ *http.Request) {

@@ -31,8 +31,9 @@ func localOnly(allowedHosts, allowedOrigins map[string]bool, next http.Handler) 
 	})
 }
 
-// securityHeaders sets conservative headers on every response. This service
-// only serves JSON, so nothing may be rendered, framed or sniffed.
+// securityHeaders sets conservative headers on every response. The default CSP
+// (default-src 'none') suits JSON; the status page replaces it with its own
+// self-only policy (see page.go). Nothing may be framed or sniffed.
 func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()

@@ -74,6 +74,7 @@ type BoardSearch struct {
 	maxResults int
 	pageSize   int
 	log        *slog.Logger
+	activity   *activity // board fetches and searches, for the status report
 }
 
 // BoardSearchDeps are BoardSearch's dependencies. History may be nil.
@@ -100,7 +101,7 @@ func NewBoardSearch(d BoardSearchDeps) *BoardSearch {
 		d.Log = slog.Default()
 	}
 	return &BoardSearch{sources: d.Sources, byID: byID, cache: d.Cache, memo: newMemoizer(d.Cache), history: d.History,
-		now: d.Now, maxResults: d.MaxResults, pageSize: d.PageSize, log: d.Log}
+		now: d.Now, maxResults: d.MaxResults, pageSize: d.PageSize, log: d.Log, activity: newActivity(d.Sources)}
 }
 
 // Boards lists the selectable boards in display order.
@@ -128,6 +129,7 @@ func (s *BoardSearch) Search(ctx context.Context, p SearchParams) (SearchPage, e
 	if err != nil {
 		return SearchPage{}, err
 	}
+	s.activity.recordSearch(s.now(), cached)
 	maxAgeKey := p.MaxAge
 	if _, ok := domain.MaxAgeOptions[maxAgeKey]; !ok {
 		maxAgeKey = domain.DefaultMaxAge

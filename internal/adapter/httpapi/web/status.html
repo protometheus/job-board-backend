@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Status — Job Boards API</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='%231e8e3e'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/status/status.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <span class="brand">Job Boards API</span>
+      <span class="header-note">claude-poc-backend</span>
+    </div>
+  </header>
+
+  <main class="container status-page">
+    <section class="status-hero" aria-labelledby="status-title">
+      <div class="status-headline">
+        <span id="heartbeat" class="heartbeat" aria-hidden="true"></span>
+        <div>
+          <h1 id="status-title">Service status</h1>
+          <p id="status-summary" class="status-summary" role="status" aria-live="polite">Checking…</p>
+        </div>
+        <span id="status-pill" class="status-pill">…</span>
+      </div>
+      <p class="status-meta">
+        <span id="checked">Not checked yet</span>
+        <span id="latency"></span>
+        <span id="version"></span>
+      </p>
+      <div class="status-actions">
+        <button type="button" id="check-now">Check now</button>
+        <span class="hint-text">Updates automatically every 10 seconds. Raw data: <a href="/api/status">/api/status</a></span>
+      </div>
+    </section>
+
+    <section id="details" hidden>
+      <div class="tiles">
+        <div class="tile"><span class="tile-label">Uptime</span><span id="uptime" class="tile-value">—</span><span id="started" class="tile-sub"></span></div>
+        <div class="tile"><span class="tile-label">Searches served</span><span id="searches" class="tile-value">—</span><span id="searches-sub" class="tile-sub"></span></div>
+        <div class="tile"><span class="tile-label">Boards healthy</span><span id="boards-healthy" class="tile-value">—</span><span id="boards-sub" class="tile-sub"></span></div>
+        <div class="tile"><span class="tile-label">Database</span><span id="storage" class="tile-value">—</span><span id="storage-sub" class="tile-sub"></span></div>
+      </div>
+
+      <h2 class="section-title">Job boards</h2>
+      <p class="hint-text">Boards are fetched when a search needs them, then cached. "Idle" means not fetched since the service started.</p>
+      <div class="table-wrap">
+        <table class="board-table">
+          <thead>
+            <tr><th scope="col">Board</th><th scope="col">State</th><th scope="col">Last fetch</th><th scope="col">Jobs</th><th scope="col">Fetches</th><th scope="col">Last error</th></tr>
+          </thead>
+          <tbody id="board-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">Local-only service · serves the claude-poc web app</div>
+  </footer>
+
+  <script src="/status/status.js"></script>
+</body>
+</html>
