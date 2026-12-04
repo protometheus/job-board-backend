@@ -1,0 +1,19 @@
+# Local data: SQLite cache and posting history
+data/
+
+# Environment files (no secrets are needed, but never commit them)
+.env
+.env.*
+
+# Build output
+/jobboard
+/bin/
+*.test
+*.out
+test.json
+summary.md
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
