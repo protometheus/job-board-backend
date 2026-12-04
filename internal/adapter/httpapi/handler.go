@@ -6,9 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"log/slog"
-	"mime"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -29,6 +27,7 @@ type BoardSearcher interface {
 type Deps struct {
 	Search         BoardSearcher
 	Status         StatusReporter // optional; enables GET /api/status
+	Resumes        ResumeManager  // optional; enables /api/resume
 	AllowedHosts   []string       // e.g. "127.0.0.1:8080"
 	AllowedOrigins []string       // the web app's origins, e.g. "http://127.0.0.1:3000"
 	Log            *slog.Logger
@@ -41,7 +40,7 @@ func NewHandler(d Deps) http.Handler {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	h := &handler{search: d.Search, statusReporter: d.Status, log: d.Log}
+	h := &handler{search: d.Search, statusReporter: d.Status, resumes: d.Resumes, log: d.Log}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -54,6 +53,9 @@ func NewHandler(d Deps) http.Handler {
 		mux.HandleFunc("GET /api/status", h.status)
 		registerStatusPage(mux)
 	}
+	if d.Resumes != nil {
+		registerResumeRoutes(mux, h)
+	}
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) { writeError(w, http.StatusNotFound, "Not found") })
 
 	return recoverer(d.Log, securityHeaders(localOnly(lowerSet(d.AllowedHosts), lowerSet(d.AllowedOrigins), mux)))
@@ -62,6 +64,7 @@ func NewHandler(d Deps) http.Handler {
 type handler struct {
 	search         BoardSearcher
 	statusReporter StatusReporter
+	resumes        ResumeManager
 	log            *slog.Logger
 }
 
@@ -125,17 +128,7 @@ func (h *handler) searchBoards(w http.ResponseWriter, r *http.Request) {
 
 // clearCache: POST /api/cache/clear (same-origin JSON only; the Refresh button).
 func (h *handler) clearCache(w http.ResponseWriter, r *http.Request) {
-	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
-		writeError(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
-		return
-	}
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
-	if err != nil {
-		writeError(w, http.StatusRequestEntityTooLarge, "Request body too large")
-		return
-	}
-	if len(strings.TrimSpace(string(body))) > 0 && !json.Valid(body) {
-		writeError(w, http.StatusBadRequest, "Invalid JSON")
+	if _, ok := readJSONBody(w, r, maxBodyBytes); !ok {
 		return
 	}
 	cleared, err := h.search.ClearCache(r.Context())

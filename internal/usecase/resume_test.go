@@ -1,0 +1,125 @@
+package usecase
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/protometheus/claude-poc-backend/internal/domain"
+)
+
+type memResumes struct {
+	r       StoredResume
+	ok      bool
+	loadErr error
+}
+
+func (m *memResumes) Load(context.Context) (StoredResume, bool, error) { return m.r, m.ok, m.loadErr }
+func (m *memResumes) Save(_ context.Context, r StoredResume) error     { m.r, m.ok = r, true; return nil }
+func (m *memResumes) Delete(context.Context) (bool, error) {
+	was := m.ok
+	m.r, m.ok = StoredResume{}, false
+	return was, nil
+}
+
+// textExtractor treats the content as the text, and rejects ".pdf".
+type textExtractor struct{}
+
+func (textExtractor) Extract(filename string, content []byte) (string, error) {
+	if filename == "cv.pdf" {
+		return "", ErrUnsupportedResume
+	}
+	return string(content), nil
+}
+
+func newResumeService(store ResumeStore) *ResumeService {
+	return NewResumeService(ResumeDeps{Store: store, Extract: textExtractor{}, Now: func() time.Time { return now }})
+}
+
+func TestResumeUploadGetDelete(t *testing.T) {
+	store := &memResumes{}
+	svc := newResumeService(store)
+	ctx := context.Background()
+
+	r, err := svc.Upload(ctx, "cv.txt", []byte("Backend engineer. Backend APIs in Go, Python and PostgreSQL."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Filename != "cv.txt" || !r.UploadedAt.Equal(now) || r.InterpreterVersion != domain.InterpreterVersion ||
+		!r.Profile.HasSkill("Go") || IsStale(r) {
+		t.Fatalf("stored %+v", r)
+	}
+	if got, ok, _ := svc.Get(ctx); !ok || got.Filename != "cv.txt" {
+		t.Fatalf("get = %+v, %v", got, ok)
+	}
+	if deleted, _ := svc.Delete(ctx); !deleted {
+		t.Fatal("expected delete")
+	}
+	if _, ok, _ := svc.Get(ctx); ok {
+		t.Fatal("resume should be gone")
+	}
+}
+
+func TestResumeUploadRejects(t *testing.T) {
+	svc := newResumeService(&memResumes{})
+	ctx := context.Background()
+	cases := []struct {
+		name, file string
+		content    []byte
+		want       error
+	}{
+		{"empty", "cv.txt", nil, ErrUnreadableResume},
+		{"too big", "cv.txt", make([]byte, MaxResumeBytes+1), ErrUnreadableResume},
+		{"unsupported", "cv.pdf", []byte("x"), ErrUnsupportedResume},
+		{"no skills", "cv.txt", []byte("I like gardening."), ErrNoSkillsFound},
+	}
+	for _, c := range cases {
+		if _, err := svc.Upload(ctx, c.file, c.content); !errors.Is(err, c.want) {
+			t.Errorf("%s: err %v, want %v", c.name, err, c.want)
+		}
+	}
+}
+
+func TestIsStale(t *testing.T) {
+	if !IsStale(StoredResume{InterpreterVersion: domain.InterpreterVersion - 1}) {
+		t.Error("an older interpreter version is stale")
+	}
+}
+
+func TestSearchScoresMatches(t *testing.T) {
+	filler := strings.Repeat(" Build and run services.", 4) // descriptions need domain.MinDescriptionChars
+	src := &fakeSource{id: "a", jobs: []domain.Job{
+		mkJob("a", 1, func(j *domain.Job) { j.Title = "Go Engineer"; j.Description = "Go, Kubernetes and AWS." + filler }),
+		mkJob("a", 2, func(j *domain.Job) { j.Title = "Software Engineer"; j.Description = "Generalist role." + filler }),
+	}}
+	profile := domain.ResumeProfile{Skills: []domain.SkillHit{{Name: "Go"}, {Name: "Kubernetes"}, {Name: "AWS"}}}
+	cases := []struct {
+		name    string
+		resumes ResumeReader
+		scored  bool
+	}{
+		{"no store", nil, false},
+		{"no resume", &memResumes{}, false},
+		{"store error", &memResumes{loadErr: errors.New("disk")}, false},
+		{"resume", &memResumes{r: StoredResume{Profile: profile}, ok: true}, true},
+	}
+	for _, c := range cases {
+		s := NewBoardSearch(BoardSearchDeps{Sources: []JobSource{src}, Cache: newMemCache(), Resumes: c.resumes,
+			Now: func() time.Time { return now }, PageSize: 25})
+		page, err := s.Search(context.Background(), SearchParams{Sources: []string{"a"}})
+		if err != nil || len(page.Jobs) != 2 {
+			t.Fatalf("%s: %v, %d jobs", c.name, err, len(page.Jobs))
+		}
+		for _, j := range page.Jobs {
+			wantScore := c.scored && j.Title == "Go Engineer" // the generalist job names too few skills
+			if (j.Match != nil) != wantScore {
+				t.Errorf("%s: %s match = %+v", c.name, j.Title, j.Match)
+			}
+			if wantScore && j.Match.Score != 100 {
+				t.Errorf("%s: score %d, want 100", c.name, j.Match.Score)
+			}
+		}
+	}
+}

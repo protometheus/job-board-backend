@@ -1,0 +1,157 @@
+package httpapi
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/protometheus/claude-poc-backend/internal/domain"
+	"github.com/protometheus/claude-poc-backend/internal/usecase"
+)
+
+type fakeResumes struct {
+	saved    *usecase.StoredResume
+	gotName  string
+	gotBytes []byte
+	err      error
+}
+
+func (f *fakeResumes) Upload(_ context.Context, name string, content []byte) (usecase.StoredResume, error) {
+	f.gotName, f.gotBytes = name, content
+	if f.err != nil {
+		return usecase.StoredResume{}, f.err
+	}
+	r := usecase.StoredResume{Filename: name, UploadedAt: time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC),
+		InterpreterVersion: domain.InterpreterVersion,
+		Profile:            domain.ResumeProfile{Skills: []domain.SkillHit{{Name: "Go", Category: domain.CatLanguage, Mentions: 2}}}}
+	f.saved = &r
+	return r, nil
+}
+
+func (f *fakeResumes) Get(context.Context) (usecase.StoredResume, bool, error) {
+	if f.saved == nil {
+		return usecase.StoredResume{}, false, nil
+	}
+	return *f.saved, true, nil
+}
+
+func (f *fakeResumes) Delete(context.Context) (bool, error) {
+	was := f.saved != nil
+	f.saved = nil
+	return was, nil
+}
+
+// resumeCall sends a request to /api/resume; nil headers mean same-origin JSON.
+type resumeCall func(method, body string, headers map[string]string) (int, string)
+
+func newResumeServer(f *fakeResumes) resumeCall {
+	srv := NewHandler(Deps{Search: &fakeSearch{}, Resumes: f, AllowedHosts: []string{host}, AllowedOrigins: []string{appOrigin}})
+	return func(method, body string, headers map[string]string) (int, string) {
+		if headers == nil {
+			headers = map[string]string{"Content-Type": "application/json", "Origin": appOrigin}
+		}
+		rec := do(srv, method, "/api/resume", headers, body)
+		return rec.Code, rec.Body.String()
+	}
+}
+
+func uploadBody(name string, content []byte) string {
+	b, _ := json.Marshal(map[string]string{"filename": name, "contentBase64": base64.StdEncoding.EncodeToString(content)})
+	return string(b)
+}
+
+func TestResumeLifecycle(t *testing.T) {
+	f := &fakeResumes{}
+	call := newResumeServer(f)
+
+	if code, _ := call("GET", "", map[string]string{}); code != 404 {
+		t.Fatalf("GET before upload: %d", code)
+	}
+	code, body := call("PUT", uploadBody(`C:\fakepath\cv.docx`, []byte("Go!")), nil)
+	if code != 200 || f.gotName != "cv.docx" || string(f.gotBytes) != "Go!" {
+		t.Fatalf("PUT: %d %s (name %q)", code, body, f.gotName)
+	}
+	var dto resumeDTO
+	if err := json.Unmarshal([]byte(body), &dto); err != nil {
+		t.Fatal(err)
+	}
+	if dto.Filename != "cv.docx" || dto.Stale || len(dto.Skills) != 1 || dto.Skills[0].Name != "Go" ||
+		dto.Roles == nil || len(dto.Categories) == 0 || dto.UploadedAt != "2026-12-04T00:00:00.000Z" {
+		t.Fatalf("dto = %+v", dto)
+	}
+	if code, body := call("GET", "", map[string]string{}); code != 200 || !strings.Contains(body, `"cv.docx"`) {
+		t.Fatalf("GET: %d %s", code, body)
+	}
+	if code, body := call("DELETE", "{}", nil); code != 200 || body != `{"deleted":true}`+"\n" {
+		t.Fatalf("DELETE: %d %q", code, body)
+	}
+}
+
+func TestResumeUploadValidation(t *testing.T) {
+	jsonHdr := map[string]string{"Content-Type": "application/json", "Origin": appOrigin}
+	big := strings.Repeat("A", maxResumeBodyBytes+1)
+	cases := []struct {
+		name    string
+		method  string
+		body    string
+		headers map[string]string
+		want    int
+	}{
+		{"no origin", "PUT", uploadBody("cv.txt", []byte("Go")), map[string]string{"Content-Type": "application/json"}, 403},
+		{"foreign origin", "PUT", uploadBody("cv.txt", []byte("Go")), map[string]string{"Content-Type": "application/json", "Origin": "https://evil.example"}, 403},
+		{"not json", "PUT", "filename=cv.txt", map[string]string{"Content-Type": "application/x-www-form-urlencoded", "Origin": appOrigin}, 415},
+		{"too large", "PUT", `{"filename":"cv.txt","contentBase64":"` + big + `"}`, jsonHdr, 413},
+		{"invalid json", "PUT", "{", jsonHdr, 400},
+		{"no filename", "PUT", uploadBody("  ", []byte("Go")), jsonHdr, 400},
+		{"long filename", "PUT", uploadBody(strings.Repeat("a", 201)+".txt", []byte("Go")), jsonHdr, 400},
+		{"bad base64", "PUT", `{"filename":"cv.txt","contentBase64":"%%%"}`, jsonHdr, 400},
+		{"delete without json", "DELETE", "", map[string]string{"Origin": appOrigin}, 415},
+		{"delete without origin", "DELETE", "{}", map[string]string{"Content-Type": "application/json"}, 403},
+	}
+	for _, c := range cases {
+		if code, body := newResumeServer(&fakeResumes{})(c.method, c.body, c.headers); code != c.want {
+			t.Errorf("%s: %d %s, want %d", c.name, code, body, c.want)
+		}
+	}
+}
+
+func TestResumeUploadErrors(t *testing.T) {
+	cases := []struct {
+		err  error
+		want int
+		msg  string
+	}{
+		{fmt.Errorf("ext: %w", usecase.ErrUnsupportedResume), 415, "Upload a .docx, .txt or .md file"},
+		{fmt.Errorf("zip: secret detail: %w", usecase.ErrUnreadableResume), 422, "The resume file could not be read"},
+		{usecase.ErrNoSkillsFound, 422, "No skills were recognized in this resume"},
+		{fmt.Errorf("disk full at /secret/path"), 500, "Internal server error"},
+	}
+	for _, c := range cases {
+		code, body := newResumeServer(&fakeResumes{err: c.err})("PUT", uploadBody("cv.txt", []byte("Go")), nil)
+		if code != c.want || !strings.Contains(body, c.msg) || strings.Contains(body, "secret") {
+			t.Errorf("%v: %d %s", c.err, code, body)
+		}
+	}
+}
+
+func TestResumeRoutesAbsentWithoutManager(t *testing.T) {
+	if rec := do(newServer(&fakeSearch{}), "GET", "/api/resume", nil, ""); rec.Code != 404 {
+		t.Fatalf("got %d", rec.Code)
+	}
+}
+
+func TestSearchPresentsMatch(t *testing.T) {
+	job := domain.RankedJob{Job: domain.Job{ID: "a:1"}, Match: &domain.Match{Score: 72, Matched: []string{"Go"}}}
+	dto := presentJob(job)
+	if dto.Match == nil || dto.Match.Score != 72 || dto.Match.Missing == nil {
+		t.Fatalf("match = %+v", dto.Match)
+	}
+	b, _ := json.Marshal(presentJob(domain.RankedJob{Job: domain.Job{ID: "a:2"}}))
+	if !strings.Contains(string(b), `"match":null`) {
+		t.Fatalf("no-match job: %s", b)
+	}
+}

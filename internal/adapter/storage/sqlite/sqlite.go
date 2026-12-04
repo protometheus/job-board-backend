@@ -1,6 +1,6 @@
-// Package sqlite implements the usecase.Cache and usecase.PostingHistory ports
-// on SQLite (pure-Go driver, no cgo). All SQL in the service lives in this
-// package and uses bound parameters only.
+// Package sqlite implements the usecase.Cache, usecase.PostingHistory and
+// usecase.ResumeStore ports on SQLite (pure-Go driver, no cgo). All SQL in the
+// service lives in this package and uses bound parameters only.
 package sqlite
 
 import (
@@ -38,6 +38,13 @@ CREATE TABLE IF NOT EXISTS posting_history (
   posted_at  INTEGER NOT NULL,
   first_seen INTEGER NOT NULL,
   PRIMARY KEY (job_key, url)
+);
+CREATE TABLE IF NOT EXISTS resume (
+  id                  INTEGER PRIMARY KEY CHECK (id = 1),
+  filename            TEXT    NOT NULL,
+  uploaded_at         INTEGER NOT NULL,
+  interpreter_version INTEGER NOT NULL,
+  interpretation      TEXT    NOT NULL
 );`
 
 // Open opens (creating if needed) the database at path, or ":memory:" for tests.
@@ -80,6 +87,9 @@ func (d *DB) Cache() *Cache { return &Cache{d} }
 
 // History returns the posting-history view of the database.
 func (d *DB) History() *History { return &History{d} }
+
+// Resumes returns the resume view of the database.
+func (d *DB) Resumes() *Resumes { return &Resumes{d} }
 
 // Cache implements usecase.Cache.
 type Cache struct{ d *DB }

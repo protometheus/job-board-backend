@@ -11,23 +11,30 @@ import (
 // types never reach the wire directly (e.g. SearchText is never exposed).
 
 type jobDTO struct {
-	ID             string   `json:"id"`
-	Source         string   `json:"source"`
-	SourceName     string   `json:"sourceName"`
-	Title          string   `json:"title"`
-	Company        string   `json:"company"`
-	Location       string   `json:"location"`
-	WorkplaceType  string   `json:"workplaceType"`
-	PostedAt       string   `json:"postedAt"` // ISO 8601, or "" when unknown
-	Salary         string   `json:"salary"`
-	Tags           []string `json:"tags"`
-	URL            string   `json:"url"`
-	ApplyURL       string   `json:"applyUrl"`
-	Description    string   `json:"description"`
-	AgeDays        *float64 `json:"ageDays"`
-	NearMaxAge     bool     `json:"nearMaxAge"`
-	RepostCount    int      `json:"repostCount"`
-	LastRepostedAt *string  `json:"lastRepostedAt"`
+	ID             string    `json:"id"`
+	Source         string    `json:"source"`
+	SourceName     string    `json:"sourceName"`
+	Title          string    `json:"title"`
+	Company        string    `json:"company"`
+	Location       string    `json:"location"`
+	WorkplaceType  string    `json:"workplaceType"`
+	PostedAt       string    `json:"postedAt"` // ISO 8601, or "" when unknown
+	Salary         string    `json:"salary"`
+	Tags           []string  `json:"tags"`
+	URL            string    `json:"url"`
+	ApplyURL       string    `json:"applyUrl"`
+	Description    string    `json:"description"`
+	AgeDays        *float64  `json:"ageDays"`
+	NearMaxAge     bool      `json:"nearMaxAge"`
+	RepostCount    int       `json:"repostCount"`
+	LastRepostedAt *string   `json:"lastRepostedAt"`
+	Match          *matchDTO `json:"match"` // null without a resume or when the job names too few skills
+}
+
+type matchDTO struct {
+	Score   int      `json:"score"`
+	Matched []string `json:"matched"`
+	Missing []string `json:"missing"`
 }
 
 type sourceDTO struct {
@@ -76,6 +83,9 @@ func presentJob(j domain.RankedJob) jobDTO {
 		s := isoTime(*j.LastRepostedAt)
 		dto.LastRepostedAt = &s
 	}
+	if j.Match != nil {
+		dto.Match = &matchDTO{Score: j.Match.Score, Matched: nonNil(j.Match.Matched), Missing: nonNil(j.Match.Missing)}
+	}
 	return dto
 }
 
@@ -100,4 +110,38 @@ func presentSearch(p usecase.SearchPage) searchDTO {
 	return searchDTO{Count: len(jobs), Jobs: jobs, Total: p.Total, Page: p.Page, PageSize: p.PageSize, HasMore: p.HasMore,
 		Sort: p.Sort, MaxAge: p.MaxAge, NearMaxCount: p.NearMaxCount, Sources: sources, Cached: p.Cached,
 		SearchedAt: isoTime(p.SearchedAt)}
+}
+
+type skillDTO struct {
+	Name     string `json:"name"`
+	Category string `json:"category"`
+	Mentions int    `json:"mentions"`
+}
+
+type resumeDTO struct {
+	Filename        string     `json:"filename"`
+	UploadedAt      string     `json:"uploadedAt"`
+	Stale           bool       `json:"stale"` // read by older rules; re-upload to refresh
+	Skills          []skillDTO `json:"skills"`
+	Categories      []string   `json:"categories"` // display order of skill categories
+	Roles           []string   `json:"roles"`
+	YearsExperience int        `json:"yearsExperience"`
+	Seniority       string     `json:"seniority"`
+}
+
+func presentResume(r usecase.StoredResume) resumeDTO {
+	skills := make([]skillDTO, len(r.Profile.Skills))
+	for i, s := range r.Profile.Skills {
+		skills[i] = skillDTO{Name: s.Name, Category: s.Category, Mentions: s.Mentions}
+	}
+	return resumeDTO{Filename: r.Filename, UploadedAt: isoTime(r.UploadedAt), Stale: usecase.IsStale(r), Skills: skills,
+		Categories: domain.SkillCategories, Roles: nonNil(r.Profile.Roles), YearsExperience: r.Profile.YearsExperience,
+		Seniority: r.Profile.Seniority}
+}
+
+func nonNil(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
 }
