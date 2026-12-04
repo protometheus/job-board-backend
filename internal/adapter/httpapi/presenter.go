@@ -22,6 +22,7 @@ type jobDTO struct {
 	Salary         string   `json:"salary"`
 	Tags           []string `json:"tags"`
 	URL            string   `json:"url"`
+	ApplyURL       string   `json:"applyUrl"`
 	Description    string   `json:"description"`
 	AgeDays        *float64 `json:"ageDays"`
 	NearMaxAge     bool     `json:"nearMaxAge"`
@@ -69,7 +70,7 @@ func presentJob(j domain.RankedJob) jobDTO {
 	}
 	dto := jobDTO{ID: j.ID, Source: j.Source, SourceName: j.SourceName, Title: j.Title, Company: j.Company,
 		Location: j.Location, WorkplaceType: j.WorkplaceType, PostedAt: isoTime(j.PostedAt), Salary: j.Salary,
-		Tags: tags, URL: j.URL, Description: j.Description, AgeDays: j.AgeDays, NearMaxAge: j.NearMaxAge,
+		Tags: tags, URL: j.URL, ApplyURL: j.ApplyURL, Description: j.Description, AgeDays: j.AgeDays, NearMaxAge: j.NearMaxAge,
 		RepostCount: j.RepostCount}
 	if j.LastRepostedAt != nil {
 		s := isoTime(*j.LastRepostedAt)
