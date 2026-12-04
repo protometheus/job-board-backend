@@ -77,7 +77,7 @@ For each repo you changed:
    ```
    Make the CLAUDE.md edit there.
 2. Commit, push and open the PR:
-   - The commit message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+   - The commit message ends with the `Co-Authored-By:` line from the session's attribution instructions in your prompt. If none was given, copy it from the branch's last commit (`git log -1 --format=%B <branch> | grep Co-Authored-By`), or from `main`'s last commit. Never invent a model name.
    - PR title: "Token efficiency: …".
    - PR body: the findings table (finding, evidence, estimated saving, rule), the audited change, and `🤖 Generated with [Claude Code](https://claude.com/claude-code)` at the end.
 3. Review it under that repo's `.claude/skills/review-pr/SKILL.md`. It's docs-only, so it's quick and needs no test run. Post the review on the PR as one comment starting with `<!-- claude-review -->`.

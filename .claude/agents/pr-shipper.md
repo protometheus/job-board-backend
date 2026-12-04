@@ -48,7 +48,7 @@ If `origin/main` has moved, rebase: `git rebase origin/main`. If the rebase conf
 
 ## 3. Open the PR
 
-- Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Commits end with the `Co-Authored-By:` line from the session's attribution instructions in your prompt. If none was given, copy it from the branch's last commit (`git log -1 --format=%B <branch> | grep Co-Authored-By`), or from `main`'s last commit. Never invent a model name.
 - If no PR exists for the branch, push and run `gh pr create --base main --head <branch>`:
   - Title: what changed, in a few words.
   - Body: **Summary** (what changed and why, in bullets), **Test plan** (checkboxes: tests or "small change: no test run", review verdict, CI), any **Depends on** PR, and `🤖 Generated with [Claude Code](https://claude.com/claude-code)` at the end.
@@ -74,9 +74,10 @@ gh pr merge <n> --merge --subject "Merge PR #<n>: <short lowercase summary>"
 Then clean up:
 - `git worktree remove "$W"`.
 - In the user's checkout:
-  - if it is on `main` and clean, run `git pull -q --ff-only`,
-  - if it is on the merged branch and clean, run `git checkout -q main && git pull -q --ff-only && git branch -D <branch>`,
+  - if it is on the merged branch and clean, run `git checkout -q main` first,
+  - if it is (now) on `main` and clean, run `git pull -q --ff-only`,
   - otherwise leave it alone and say so in the report.
+- Delete the merged branch locally whenever it isn't checked out: `git branch -D <branch>`. This is the usual case, because the main session hands the branch over with its checkout back on `main`. Leave the remote branch alone.
 
 **Never:**
 - force-push, push to `main`, use `--no-verify`, or `--admin`-merge,
