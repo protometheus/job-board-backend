@@ -66,7 +66,7 @@ In the worktree:
 ## 4. Open the PR
 
 - Commit and push:
-  - The commit message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+  - The commit message ends with the `Co-Authored-By:` line from the session's attribution instructions in your prompt. If none was given, copy it from the branch's last commit (`git log -1 --format=%B <branch> | grep Co-Authored-By`), or from `main`'s last commit. Never invent a model name.
   - Push with `git push -u origin sync/<source-branch>`.
 - Open the PR with `gh pr create`:
   - Title: what changed.
