@@ -6,7 +6,7 @@ func env(m map[string]string) func(string) string { return func(k string) string
 
 func TestDefaultsAreLocalOnly(t *testing.T) {
 	c := Load(env(nil))
-	if c.Host != "127.0.0.1" || c.Port != 8080 || !c.IsLocalOnly() || c.MaxResults != 250 || c.PageSize != 25 {
+	if c.Host != "127.0.0.1" || c.Port != 8080 || !c.IsLocalOnly() || c.PageSize != 25 {
 		t.Errorf("defaults = %+v", c)
 	}
 	if len(c.AllowedOrigins) != 2 || c.AllowedOrigins[0] != "http://127.0.0.1:3000" {
@@ -18,8 +18,8 @@ func TestDefaultsAreLocalOnly(t *testing.T) {
 }
 
 func TestValuesAreClamped(t *testing.T) {
-	c := Load(env(map[string]string{"PORT": "99999", "BOARDS_MAX_RESULTS": "1000", "BOARDS_PAGE_SIZE": "1", "ALLOWED_ORIGINS": " http://a , ,http://b "}))
-	if c.Port != 65535 || c.MaxResults != 250 || c.PageSize != 5 {
+	c := Load(env(map[string]string{"PORT": "99999", "BOARDS_PAGE_SIZE": "1", "ALLOWED_ORIGINS": " http://a , ,http://b "}))
+	if c.Port != 65535 || c.PageSize != 5 {
 		t.Errorf("clamped = %+v", c)
 	}
 	if len(c.AllowedOrigins) != 2 || c.AllowedOrigins[1] != "http://b" {

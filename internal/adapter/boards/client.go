@@ -15,10 +15,7 @@ import (
 // fixed URLs; anything else is refused (defense against SSRF if a URL ever
 // becomes user-influenced).
 var AllowedHosts = map[string]bool{
-	"remotive.com": true, "remoteok.com": true, "himalayas.app": true, "jobicy.com": true,
-	"weworkremotely.com": true, "www.workingnomads.com": true, "jobspresso.co": true, "hn.algolia.com": true,
-	"www.realworkfromanywhere.com": true, "remotefirstjobs.com": true, "nodesk.co": true, "remotewoman.com": true,
-	"larajobs.com": true, "cryptocurrencyjobs.co": true, "dribbble.com": true,
+	"remoteok.com": true, "himalayas.app": true, "jobicy.com": true, "weworkremotely.com": true, "hn.algolia.com": true,
 }
 
 // userAgent is generic: never send personal details to third parties.

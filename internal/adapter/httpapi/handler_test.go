@@ -30,7 +30,7 @@ func (f *fakeSearch) Search(_ context.Context, p usecase.SearchParams) (usecase.
 	return usecase.SearchPage{
 		Jobs: []domain.RankedJob{{Job: domain.Job{ID: "remotive:1", Title: "Engineer", PostedAt: last, SearchText: "secret"},
 			AgeDays: &age, RepostCount: 1, LastRepostedAt: &last}},
-		Total: 1, Page: 1, Pages: 1, PageSize: 25, Sort: "relevance", MaxAge: "30",
+		Total: 1, Page: 1, PageSize: 25, HasMore: true, Sort: "relevance", MaxAge: "30",
 		Sources: []usecase.SourceStatus{{Board: f.Boards()[0], Count: 1}, {Board: f.Boards()[1], Error: "Unavailable right now"}},
 	}, nil
 }
@@ -214,7 +214,10 @@ func TestSearchResponseShape(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{"count", "jobs", "total", "page", "pages", "pageSize", "sort", "maxAge", "nearMaxCount", "sources", "cached", "searchedAt"} {
+	if body["hasMore"] != true {
+		t.Error("hasMore must be sent so the page can offer Load more")
+	}
+	for _, key := range []string{"count", "jobs", "total", "page", "pageSize", "hasMore", "sort", "maxAge", "nearMaxCount", "sources", "cached", "searchedAt"} {
 		if _, ok := body[key]; !ok {
 			t.Errorf("response missing %q", key)
 		}

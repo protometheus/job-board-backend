@@ -31,6 +31,14 @@ func interleave(lists [][]domain.Job) []domain.Job {
 	return out
 }
 
+// jobKey identifies a job for duplicate collapsing: its repost key, else its URL.
+func jobKey(j domain.Job) string {
+	if k := domain.RepostKey(j); k != "" {
+		return k
+	}
+	return "url:" + j.URL
+}
+
 // recordPostings remembers every eligible posting so later searches can spot reposts.
 func (s *BoardSearch) recordPostings(ctx context.Context, jobs []domain.Job) {
 	if s.history == nil {
@@ -54,12 +62,7 @@ func (s *BoardSearch) recordPostings(ctx context.Context, jobs []domain.Job) {
 // in relevance order. The newest posting represents the job and gains its
 // repost count, using both the current results and the posting history.
 func (s *BoardSearch) collapseReposts(ctx context.Context, jobs []domain.Job) []collapsedJob {
-	keyOf := func(j domain.Job) string {
-		if k := domain.RepostKey(j); k != "" {
-			return k
-		}
-		return "url:" + j.URL
-	}
+	keyOf := jobKey
 	groups := map[string][]domain.Job{}
 	for _, j := range jobs {
 		k := keyOf(j)

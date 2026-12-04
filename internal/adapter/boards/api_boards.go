@@ -11,45 +11,8 @@ import (
 
 // Boards with JSON APIs.
 //
-// Terms honored: Remotive, Remote OK and Jobicy require crediting the board
-// and linking to the original posting; Remotive asks for ≤4 requests/day
-// (hence its 12 h TTL); Remote OK's logo is trademarked (never used).
-
-type remotiveJob struct {
-	ID          flexString   `json:"id"`
-	URL         string       `json:"url"`
-	Title       string       `json:"title"`
-	Company     string       `json:"company_name"`
-	Location    string       `json:"candidate_required_location"`
-	Published   flexTime     `json:"publication_date"`
-	Salary      string       `json:"salary"`
-	Tags        []flexString `json:"tags"`
-	Description string       `json:"description"`
-}
-
-func remotive() *provider {
-	return &provider{
-		board: domain.Board{ID: "remotive", Name: "Remotive", Homepage: "https://remotive.com"},
-		ttl:   12 * hour, version: 1, serverSide: true,
-		fetch: func(ctx context.Context, p *provider, keywords string) ([]domain.Job, error) {
-			u := "https://remotive.com/api/remote-jobs"
-			if keywords != "" {
-				u += "?search=" + url.QueryEscape(keywords)
-			}
-			var body struct {
-				Jobs []remotiveJob `json:"jobs"`
-			}
-			if err := getJSON(ctx, p.fetcher, u, defaultMaxBytes, &body); err != nil {
-				return nil, err
-			}
-			return mapAll(p.board, body.Jobs, func(j remotiveJob) rawJob {
-				return rawJob{ID: string(j.ID), Title: j.Title, Company: j.Company, Location: j.Location,
-					WorkplaceType: "Remote", PostedAt: j.Published.Time(), Salary: j.Salary, Tags: strs(j.Tags),
-					URL: j.URL, Description: j.Description}
-			}), nil
-		},
-	}
-}
+// Terms honored: Remote OK and Jobicy require crediting the board and linking
+// to the original posting; Remote OK's logo is trademarked (never used).
 
 type remoteOKJob struct {
 	ID          flexString   `json:"id"`
@@ -68,7 +31,7 @@ func remoteOK() *provider {
 	return &provider{
 		board: domain.Board{ID: "remoteok", Name: "Remote OK", Homepage: "https://remoteok.com"},
 		ttl:   hour, version: 1, serverSide: false,
-		fetch: func(ctx context.Context, p *provider, _ string) ([]domain.Job, error) {
+		fetch: single(func(ctx context.Context, p *provider, _ string) ([]domain.Job, error) {
 			var body []remoteOKJob
 			if err := getJSON(ctx, p.fetcher, "https://remoteok.com/api", defaultMaxBytes, &body); err != nil {
 				return nil, err
@@ -90,7 +53,7 @@ func remoteOK() *provider {
 					Salary: formatSalary(float64(j.SalaryMin), float64(j.SalaryMax), "", "annual"),
 					Tags:   strs(j.Tags), URL: j.URL, Description: j.Description}
 			}), nil
-		},
+		}),
 	}
 }
 
@@ -109,46 +72,41 @@ type himalayasJob struct {
 	Excerpt      string       `json:"excerpt"`
 }
 
-const himalayasPages = 5 // 20 results per page → up to 100
+// himalayasPageSize is how many jobs one Himalayas page holds; a shorter page is the last.
+const himalayasPageSize = 20
 
+// himalayas is read one page (20 US jobs) per batch, only as far as searches need.
 func himalayas() *provider {
 	return &provider{
 		board: domain.Board{ID: "himalayas", Name: "Himalayas", Homepage: "https://himalayas.app"},
-		ttl:   hour, version: 1, serverSide: true,
-		fetch: func(ctx context.Context, p *provider, keywords string) ([]domain.Job, error) {
-			var all []domain.Job
-			for page := 1; page <= himalayasPages; page++ {
-				q := url.Values{"country": {"US"}, "page": {strconv.Itoa(page)}}
-				if keywords != "" {
-					q.Set("q", keywords)
-				}
-				var body struct {
-					Jobs []himalayasJob `json:"jobs"`
-				}
-				if err := getJSON(ctx, p.fetcher, "https://himalayas.app/jobs/api/search?"+q.Encode(), defaultMaxBytes, &body); err != nil {
-					return nil, err
-				}
-				batch := mapAll(p.board, body.Jobs, func(j himalayasJob) rawJob {
-					location := strings.Join(strs(j.Restrictions), ", ")
-					if location == "" {
-						location = "Worldwide"
-					}
-					description := j.Description
-					if description == "" {
-						description = j.Excerpt
-					}
-					return rawJob{ID: j.GUID, Title: j.Title, Company: j.Company, Location: location,
-						WorkplaceType: "Remote", PostedAt: j.PubDate.Time(),
-						Salary: formatSalary(float64(j.MinSalary), float64(j.MaxSalary), j.Currency, j.SalaryPeriod),
-						Tags:   strs(j.Categories), URL: j.GUID, Description: description}
-				})
-				all = append(all, batch...)
-				if len(batch) < 20 {
-					break
-				}
+		ttl:   hour, version: 2, serverSide: true,
+		fetch: paged(1, func(ctx context.Context, p *provider, keywords string, page int) ([]domain.Job, bool, error) {
+			q := url.Values{"country": {"US"}, "page": {strconv.Itoa(page)}}
+			if keywords != "" {
+				q.Set("q", keywords)
 			}
-			return all, nil
-		},
+			var body struct {
+				Jobs []himalayasJob `json:"jobs"`
+			}
+			if err := getJSON(ctx, p.fetcher, "https://himalayas.app/jobs/api/search?"+q.Encode(), defaultMaxBytes, &body); err != nil {
+				return nil, false, err
+			}
+			jobs := mapAll(p.board, body.Jobs, func(j himalayasJob) rawJob {
+				location := strings.Join(strs(j.Restrictions), ", ")
+				if location == "" {
+					location = "Worldwide"
+				}
+				description := j.Description
+				if description == "" {
+					description = j.Excerpt
+				}
+				return rawJob{ID: j.GUID, Title: j.Title, Company: j.Company, Location: location,
+					WorkplaceType: "Remote", PostedAt: j.PubDate.Time(),
+					Salary: formatSalary(float64(j.MinSalary), float64(j.MaxSalary), j.Currency, j.SalaryPeriod),
+					Tags:   strs(j.Categories), URL: j.GUID, Description: description}
+			})
+			return jobs, len(body.Jobs) == himalayasPageSize, nil
+		}),
 	}
 }
 
@@ -170,14 +128,19 @@ type jobicyJob struct {
 	Excerpt         string     `json:"jobExcerpt"`
 }
 
+// jobicyIndustries are the tech industries read, one per batch, largest first.
+// Jobicy returns at most 100 jobs per request, so one request per industry
+// reaches far more US jobs than one unfiltered request.
+var jobicyIndustries = []string{"dev", "engineering", "data-science", "devops"}
+
 func jobicy() *provider {
 	return &provider{
 		board: domain.Board{ID: "jobicy", Name: "Jobicy", Homepage: "https://jobicy.com"},
-		ttl:   hour, version: 1, serverSide: true,
-		fetch: func(ctx context.Context, p *provider, keywords string) ([]domain.Job, error) {
-			q := url.Values{"geo": {"usa"}, "limit": {"100"}}
+		ttl:   hour, version: 2, serverSide: true,
+		fetch: indexed(len(jobicyIndustries), func(ctx context.Context, p *provider, keywords string, i int) ([]domain.Job, error) {
+			q := url.Values{"geo": {"usa"}, "industry": {jobicyIndustries[i]}, "count": {"100"}}
 			if keywords != "" {
-				q.Set("search", keywords)
+				q.Set("tag", keywords)
 			}
 			var body struct {
 				Jobs []jobicyJob `json:"jobs"`
@@ -202,35 +165,6 @@ func jobicy() *provider {
 					WorkplaceType: "Remote", PostedAt: j.PubDate.Time(), Salary: formatSalary(lo, hi, j.SalaryCurrency, period),
 					Tags: j.Industry, URL: j.URL, Description: description}
 			}), nil
-		},
-	}
-}
-
-type workingNomadsJob struct {
-	URL         string   `json:"url"`
-	Title       string   `json:"title"`
-	Company     string   `json:"company_name"`
-	Category    string   `json:"category_name"`
-	Tags        flexList `json:"tags"`
-	Location    string   `json:"location"`
-	PubDate     flexTime `json:"pub_date"`
-	Description string   `json:"description"`
-}
-
-func workingNomads() *provider {
-	return &provider{
-		board: domain.Board{ID: "workingnomads", Name: "Working Nomads", Homepage: "https://www.workingnomads.com"},
-		ttl:   hour, version: 1, serverSide: false,
-		fetch: func(ctx context.Context, p *provider, _ string) ([]domain.Job, error) {
-			var body []workingNomadsJob
-			if err := getJSON(ctx, p.fetcher, "https://www.workingnomads.com/api/exposed_jobs/", defaultMaxBytes, &body); err != nil {
-				return nil, err
-			}
-			return mapAll(p.board, body, func(j workingNomadsJob) rawJob {
-				tags := append([]string{j.Category}, j.Tags...)
-				return rawJob{ID: j.URL, Title: j.Title, Company: j.Company, Location: j.Location, WorkplaceType: "Remote",
-					PostedAt: j.PubDate.Time(), Tags: tags, URL: j.URL, Description: j.Description}
-			}), nil
-		},
+		}),
 	}
 }

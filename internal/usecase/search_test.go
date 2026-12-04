@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -88,10 +90,12 @@ func (h *memHistory) PostedTimes(_ context.Context, key string) ([]time.Time, er
 
 func (h *memHistory) PurgeOlderThan(context.Context, time.Time) (int, error) { return 0, nil }
 
-// fakeSource is a JobSource returning fixed jobs (or an error).
+// fakeSource is a JobSource returning fixed jobs (or an error), batchSize at
+// a time (0 = all in one batch). The cursor is the next batch's index.
 type fakeSource struct {
 	id         string
 	jobs       []domain.Job
+	batchSize  int
 	err        error
 	serverSide bool
 	calls      atomic.Int32
@@ -104,17 +108,33 @@ func (f *fakeSource) Board() domain.Board {
 func (f *fakeSource) TTL() time.Duration       { return time.Minute }
 func (f *fakeSource) CacheVersion() int        { return 1 }
 func (f *fakeSource) SearchesServerSide() bool { return f.serverSide }
-func (f *fakeSource) FetchJobs(context.Context, string) ([]domain.Job, error) {
+func (f *fakeSource) FetchBatch(_ context.Context, _, cursor string) (Batch, error) {
 	f.calls.Add(1)
 	time.Sleep(f.delay)
-	return f.jobs, f.err
+	if f.err != nil {
+		return Batch{}, f.err
+	}
+	size := f.batchSize
+	if size == 0 {
+		size = max(1, len(f.jobs))
+	}
+	start := 0
+	if cursor != "" {
+		start, _ = strconv.Atoi(cursor)
+	}
+	end := min(start+size, len(f.jobs))
+	b := Batch{Jobs: f.jobs[start:end]}
+	if end < len(f.jobs) {
+		b.Next = strconv.Itoa(end)
+	}
+	return b, nil
 }
 
 func mkJob(source string, i int, edit func(*domain.Job)) domain.Job {
 	j := domain.Job{ID: fmt.Sprintf("%s:%d", source, i), Source: source, SourceName: source,
 		Title: fmt.Sprintf("%s engineer %d", source, i), Company: fmt.Sprintf("Co %d", i), Location: "USA Only",
 		WorkplaceType: "Remote", PostedAt: daysAgo(float64(i%28) + 1), URL: fmt.Sprintf("https://%s.example/%d", source, i),
-		Description: "desc", SearchText: fmt.Sprintf("%s engineer %d", source, i)}
+		Description: strings.Repeat("Build and run services. ", 5), SearchText: fmt.Sprintf("%s engineer %d", source, i)}
 	if edit != nil {
 		edit(&j)
 	}
@@ -131,7 +151,7 @@ func many(source string, n int) []domain.Job {
 
 func newSearch(history PostingHistory, sources ...JobSource) *BoardSearch {
 	return NewBoardSearch(BoardSearchDeps{Sources: sources, Cache: newMemCache(), History: history,
-		Now: func() time.Time { return now }, MaxResults: 250, PageSize: 25})
+		Now: func() time.Time { return now }, PageSize: 25})
 }
 
 func ids(jobs []domain.RankedJob) []string {
@@ -162,28 +182,61 @@ func joinIDs(jobs []domain.Job) string {
 	return s
 }
 
-func TestCapPaginationAndCaching(t *testing.T) {
-	a, b := &fakeSource{id: "a", jobs: many("a", 200)}, &fakeSource{id: "b", jobs: many("b", 200)}
-	s := newSearch(nil, a, b)
-	ctx := context.Background()
-
-	p1, err := s.Search(ctx, SearchParams{Keywords: "engineer", Sources: []string{"a", "b"}, MaxAge: "any"})
+func search(t *testing.T, s *BoardSearch, page int) SearchPage {
+	t.Helper()
+	p, err := s.Search(context.Background(), SearchParams{Keywords: "engineer", Sources: []string{"a", "b"}, MaxAge: "any", Page: page})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p1.Total != 250 || p1.Pages != 10 || len(p1.Jobs) != 25 || p1.Jobs[0].Source != "a" || p1.Jobs[1].Source != "b" {
-		t.Fatalf("page 1 = total %d pages %d len %d", p1.Total, p1.Pages, len(p1.Jobs))
+	return p
+}
+
+func TestBatchesLoadOnlyWhenPagesNeedThem(t *testing.T) {
+	a := &fakeSource{id: "a", jobs: many("a", 200), batchSize: 50}
+	b := &fakeSource{id: "b", jobs: many("b", 200), batchSize: 50}
+	s := newSearch(nil, a, b)
+
+	p1 := search(t, s, 1)
+	if p1.Total != 100 || !p1.HasMore || len(p1.Jobs) != 25 || p1.Jobs[0].Source != "a" || p1.Jobs[1].Source != "b" {
+		t.Fatalf("page 1 = total %d hasMore %v len %d", p1.Total, p1.HasMore, len(p1.Jobs))
 	}
-	p10, _ := s.Search(ctx, SearchParams{Keywords: "engineer", Sources: []string{"a", "b"}, MaxAge: "any", Page: 10})
-	if !p10.Cached || p10.Page != 10 {
-		t.Errorf("paging should reuse the memoized search: %+v", p10.Page)
+	if p4 := search(t, s, 4); !p4.Cached || p4.Total != 100 || a.calls.Load() != 1 || b.calls.Load() != 1 {
+		t.Errorf("pages within the first batches reuse them: cached %v total %d calls %d/%d", p4.Cached, p4.Total, a.calls.Load(), b.calls.Load())
 	}
-	beyond, _ := s.Search(ctx, SearchParams{Keywords: "engineer", Sources: []string{"a", "b"}, MaxAge: "any", Page: 99})
-	if beyond.Page != 10 {
-		t.Errorf("page should clamp to 10, got %d", beyond.Page)
+	if p5 := search(t, s, 5); p5.Cached || p5.Total != 200 || !p5.HasMore || a.calls.Load() != 2 || b.calls.Load() != 2 {
+		t.Errorf("page 5 fetches exactly one more batch per board: total %d calls %d/%d", p5.Total, a.calls.Load(), b.calls.Load())
 	}
-	if a.calls.Load() != 1 || b.calls.Load() != 1 {
-		t.Errorf("each board fetched once, got %d/%d", a.calls.Load(), b.calls.Load())
+	if again := search(t, s, 1); strings.Join(ids(again.Jobs), ",") != strings.Join(ids(p1.Jobs), ",") {
+		t.Error("loading more must not move jobs already shown")
+	}
+	end := search(t, s, 99)
+	if end.Total != 400 || end.HasMore || end.Page != 16 || a.calls.Load() != 4 {
+		t.Errorf("all batches = total %d hasMore %v page %d calls %d", end.Total, end.HasMore, end.Page, a.calls.Load())
+	}
+}
+
+func TestOneRequestFetchesABoundedNumberOfBatches(t *testing.T) {
+	a := &fakeSource{id: "a", jobs: many("a", 1000), batchSize: 1}
+	s := newSearch(nil, a)
+	p, _ := s.Search(context.Background(), SearchParams{Sources: []string{"a"}, MaxAge: "any"})
+	if a.calls.Load() != maxRoundsPerRequest || p.Total != maxRoundsPerRequest || !p.HasMore {
+		t.Errorf("calls %d total %d hasMore %v, want %d batches then stop", a.calls.Load(), p.Total, p.HasMore, maxRoundsPerRequest)
+	}
+}
+
+func TestConcurrentLoadMoreAppendsEachBatchOnce(t *testing.T) {
+	a := &fakeSource{id: "a", jobs: many("a", 100), batchSize: 25, delay: 5 * time.Millisecond}
+	b := &fakeSource{id: "b", jobs: many("b", 100), batchSize: 25, delay: 5 * time.Millisecond}
+	s := newSearch(nil, a, b)
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Add(1)
+		go func() { defer wg.Done(); search(t, s, 3) }()
+	}
+	wg.Wait()
+	all := search(t, s, 99)
+	if all.Total != 200 || a.calls.Load() != 4 || b.calls.Load() != 4 {
+		t.Errorf("total %d calls %d/%d, want 200 and each batch fetched once", all.Total, a.calls.Load(), b.calls.Load())
 	}
 }
 
@@ -198,6 +251,7 @@ func TestPolicyFiltering(t *testing.T) {
 		mkJob("a", 7, func(j *domain.Job) { j.WorkplaceType = "Hybrid" }),
 		mkJob("a", 8, func(j *domain.Job) { j.Title = "Mechanical Engineer" }),
 		mkJob("a", 9, func(j *domain.Job) { j.Title = "Account Executive" }),
+		mkJob("a", 10, func(j *domain.Job) { j.Description = "See website" }),
 	}}
 	page, _ := newSearch(nil, src).Search(context.Background(), SearchParams{Sources: []string{"a"}, MaxAge: "any"})
 	got := map[string]bool{}
@@ -205,7 +259,7 @@ func TestPolicyFiltering(t *testing.T) {
 		got[id] = true
 	}
 	if len(got) != 2 || !got["a:4"] || !got["a:7"] {
-		t.Errorf("kept %v, want only a:4 and a:7 (US + remote-friendly + tech)", ids(page.Jobs))
+		t.Errorf("kept %v, want only a:4 and a:7 (US + remote-friendly + tech + description)", ids(page.Jobs))
 	}
 }
 
@@ -233,16 +287,16 @@ func TestAgeFilterNearMaxAndSort(t *testing.T) {
 	}
 }
 
-func TestCapAppliesAfterAgeFilter(t *testing.T) {
-	old := make([]domain.Job, 300)
-	fresh := make([]domain.Job, 300)
+func TestAgeFilterReflectedInBoardCounts(t *testing.T) {
+	old := make([]domain.Job, 30)
+	fresh := make([]domain.Job, 30)
 	for i := range old {
 		old[i] = mkJob("old", i, func(j *domain.Job) { j.PostedAt = daysAgo(60) })
 		fresh[i] = mkJob("new", i, func(j *domain.Job) { j.PostedAt = daysAgo(3) })
 	}
 	page, _ := newSearch(nil, &fakeSource{id: "old", jobs: old}, &fakeSource{id: "new", jobs: fresh}).
 		Search(context.Background(), SearchParams{Sources: []string{"old", "new"}, MaxAge: "30"})
-	if page.Total != 250 {
+	if page.Total != 30 {
 		t.Fatalf("total = %d", page.Total)
 	}
 	for _, st := range page.Sources {
@@ -257,8 +311,8 @@ func TestFailingBoardAndNoValidSources(t *testing.T) {
 	bad := &fakeSource{id: "bad", err: errors.New("down")}
 	s := newSearch(nil, ok, bad)
 	page, err := s.Search(context.Background(), SearchParams{Sources: []string{"ok", "bad"}, MaxAge: "any"})
-	if err != nil || page.Total != 1 {
-		t.Fatalf("search = %+v, %v", page.Total, err)
+	if err != nil || page.Total != 1 || page.HasMore {
+		t.Fatalf("search = total %d hasMore %v, %v (a failed board stops for this search)", page.Total, page.HasMore, err)
 	}
 	for _, st := range page.Sources {
 		if st.Board.ID == "bad" && st.Error != "Unavailable right now" {
@@ -317,15 +371,15 @@ func TestWaitersRefetchWhenSharedResultWasCleared(t *testing.T) {
 	src := &fakeSource{id: "a", jobs: many("a", 3), delay: 20 * time.Millisecond}
 	m := newMemoizer(evictingCache{newMemCache()})
 	var wg sync.WaitGroup
-	results := make([][]domain.Job, 4)
+	results := make([]Batch, 4)
 	for i := range results {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			_, _, err := m.do(context.Background(), "k", time.Minute, &results[i], func() time.Time { return now },
 				func(ctx context.Context) error {
-					jobs, err := src.FetchJobs(ctx, "")
-					results[i] = jobs
+					batch, err := src.FetchBatch(ctx, "", "")
+					results[i] = batch
 					return err
 				})
 			if err != nil {
@@ -335,8 +389,8 @@ func TestWaitersRefetchWhenSharedResultWasCleared(t *testing.T) {
 	}
 	wg.Wait()
 	for i, r := range results {
-		if len(r) != 3 {
-			t.Errorf("caller %d got %d jobs, want 3 (never an empty 'success')", i, len(r))
+		if len(r.Jobs) != 3 {
+			t.Errorf("caller %d got %d jobs, want 3 (never an empty 'success')", i, len(r.Jobs))
 		}
 	}
 }
@@ -349,13 +403,13 @@ func TestConcurrentFetchesShareOneCall(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			var dst []domain.Job
-			_, _, _ = s.fetchSource(context.Background(), src, "x", &dst)
+			var dst Batch
+			_, _, _ = s.fetchSource(context.Background(), src, "x", "", &dst)
 		}()
 	}
 	wg.Wait()
 	if n := src.calls.Load(); n != 1 {
-		t.Errorf("FetchJobs called %d times, want 1", n)
+		t.Errorf("FetchBatch called %d times, want 1", n)
 	}
 	if n, _ := s.ClearCache(context.Background()); n == 0 {
 		t.Error("ClearCache should remove the cached response")

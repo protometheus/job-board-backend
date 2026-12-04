@@ -8,8 +8,8 @@ import (
 )
 
 // rssItem holds the RSS fields the providers use. Tags without a namespace
-// match by local name in any namespace ("creator" matches dc:creator,
-// "encoded" matches content:encoded, "location" matches job:location). That
+// match by local name in any namespace ("encoded" matches content:encoded,
+// "region" matches the board's own namespace). That
 // also means e.g. <atom:link/> matches "link", so every field collects all
 // matches and the accessors use the first non-empty one.
 type rssItem struct {
@@ -19,14 +19,9 @@ type rssItem struct {
 	PubDates     []string `xml:"pubDate"`
 	Descriptions []string `xml:"description"`
 	Encodeds     []string `xml:"encoded"`
-	Creators     []string `xml:"creator"`
 	Categories   []string `xml:"category"`
 	Regions      []string `xml:"region"`
 	Skillsets    []string `xml:"skills"`
-	Locations    []string `xml:"location"`
-	Companies    []string `xml:"company"`
-	Salaries     []string `xml:"salary"`
-	TagLists     []string `xml:"tags"`
 }
 
 func first(values []string) string {
@@ -41,14 +36,9 @@ func first(values []string) string {
 func (i rssItem) Title() string    { return first(i.Titles) }
 func (i rssItem) Link() string     { return first(i.Links) }
 func (i rssItem) PubDate() string  { return first(i.PubDates) }
-func (i rssItem) Creator() string  { return first(i.Creators) }
 func (i rssItem) Category() string { return first(i.Categories) }
 func (i rssItem) Region() string   { return first(i.Regions) }
 func (i rssItem) Skills() string   { return first(i.Skillsets) }
-func (i rssItem) Location() string { return first(i.Locations) }
-func (i rssItem) Company() string  { return first(i.Companies) }
-func (i rssItem) Salary() string   { return first(i.Salaries) }
-func (i rssItem) JobTags() string  { return first(i.TagLists) }
 
 // HTML is the description HTML, preferring content:encoded. The XML decoder
 // has already decoded entity-encoded HTML (&lt;p&gt; → <p>).

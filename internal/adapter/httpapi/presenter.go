@@ -44,8 +44,8 @@ type searchDTO struct {
 	Jobs         []jobDTO    `json:"jobs"`
 	Total        int         `json:"total"`
 	Page         int         `json:"page"`
-	Pages        int         `json:"pages"`
 	PageSize     int         `json:"pageSize"`
+	HasMore      bool        `json:"hasMore"`
 	Sort         string      `json:"sort"`
 	MaxAge       string      `json:"maxAge"`
 	NearMaxCount int         `json:"nearMaxCount"`
@@ -96,7 +96,7 @@ func presentSearch(p usecase.SearchPage) searchDTO {
 	for i, s := range p.Sources {
 		sources[i] = presentSource(s)
 	}
-	return searchDTO{Count: len(jobs), Jobs: jobs, Total: p.Total, Page: p.Page, Pages: p.Pages, PageSize: p.PageSize,
+	return searchDTO{Count: len(jobs), Jobs: jobs, Total: p.Total, Page: p.Page, PageSize: p.PageSize, HasMore: p.HasMore,
 		Sort: p.Sort, MaxAge: p.MaxAge, NearMaxCount: p.NearMaxCount, Sources: sources, Cached: p.Cached,
 		SearchedAt: isoTime(p.SearchedAt)}
 }
