@@ -13,8 +13,8 @@ import (
 )
 
 // Resumes implements usecase.ResumeStore: one row holding the interpretation
-// of the uploaded resume (never the file or its text). It persists across
-// restarts and is untouched by cache clears.
+// of the uploaded resume (never the file or its text). It is untouched by
+// cache clears; the service deletes it on every start (cmd/jobboard).
 type Resumes struct{ d *DB }
 
 var _ usecase.ResumeStore = (*Resumes)(nil)

@@ -95,6 +95,7 @@ internal/config         environment → validated Config
 15. **Minimal dependencies.** Prefer the standard library (`net/http`, `encoding/json`, `encoding/xml`, `log/slog`, `database/sql`). The only third-party modules are `modernc.org/sqlite`, a pure-Go driver chosen to avoid cgo, and `github.com/ledongthuc/pdf` (BSD-3, pure Go, no dependencies) for PDF resume text: PDF fonts, encodings and object streams are too involved to parse reliably by hand. Justify any new module in its PR, pin an exact version at least two weeks old, and run `go mod tidy`.
 16. **Resumes are personal data.**
     - Store only the interpretation (`resume` table, one row); never the file or its text, and never log resume content.
+    - The saved resume is deleted on every start, like the cache (`cmd/jobboard/main.go`); `POST /api/cache/clear` leaves it alone.
     - Extraction (`adapter/resumetext`) caps unpacked sizes: `.docx` with the standard library; `.pdf` through `ledongthuc/pdf`, at most 30 pages, each page's decoded content measured through a capped reader first, panics recovered.
     - Resume data never leaves the machine: no outbound requests with it.
 
