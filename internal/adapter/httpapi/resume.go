@@ -119,7 +119,7 @@ func (h *handler) failResume(w http.ResponseWriter, err error) {
 	case errors.Is(err, usecase.ErrResumeTooLarge):
 		writeError(w, http.StatusRequestEntityTooLarge, "Resume files can be at most 10 MB")
 	case errors.Is(err, usecase.ErrUnsupportedResume):
-		writeError(w, http.StatusUnsupportedMediaType, "Upload a .docx, .txt or .md file")
+		writeError(w, http.StatusUnsupportedMediaType, "Upload a .pdf, .docx, .txt or .md file")
 	case errors.Is(err, usecase.ErrUnreadableResume):
 		h.log.Info("resume rejected", "err", err)
 		writeError(w, http.StatusUnprocessableEntity, "The resume file could not be read")

@@ -1,6 +1,7 @@
 // Package resumetext extracts plain text from uploaded resume files: .txt and
-// .md as UTF-8, and .docx with the standard library (it's a zip of XML). It
-// only translates bytes to text; interpreting the text is the domain's job.
+// .md as UTF-8, .docx with the standard library (it's a zip of XML), and .pdf
+// with github.com/ledongthuc/pdf. It only translates bytes to text;
+// interpreting the text is the domain's job.
 package resumetext
 
 import (
@@ -37,6 +38,8 @@ func (Extractor) Extract(filename string, content []byte) (string, error) {
 		text, err = plainText(content)
 	case ".docx":
 		text, err = docxText(content)
+	case ".pdf":
+		text, err = pdfText(content)
 	default:
 		return "", fmt.Errorf("extension %q: %w", ext, usecase.ErrUnsupportedResume)
 	}

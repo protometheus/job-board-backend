@@ -92,10 +92,10 @@ internal/config         environment → validated Config
     - The cache is cleared on every start and by `POST /api/cache/clear`.
     - The posting history is separate: it persists across restarts and Refresh, and keeps 180 days.
     - Resume match scores are computed per returned page, after the cache, so uploading a resume never refetches.
-15. **Minimal dependencies.** Prefer the standard library (`net/http`, `encoding/json`, `encoding/xml`, `log/slog`, `database/sql`). The only third-party module is `modernc.org/sqlite`, a pure-Go driver chosen to avoid cgo. Justify any new module in its PR, pin an exact version at least two weeks old, and run `go mod tidy`.
+15. **Minimal dependencies.** Prefer the standard library (`net/http`, `encoding/json`, `encoding/xml`, `log/slog`, `database/sql`). The only third-party modules are `modernc.org/sqlite`, a pure-Go driver chosen to avoid cgo, and `github.com/ledongthuc/pdf` (BSD-3, pure Go, no dependencies) for PDF resume text: PDF fonts, encodings and object streams are too involved to parse reliably by hand. Justify any new module in its PR, pin an exact version at least two weeks old, and run `go mod tidy`.
 16. **Resumes are personal data.**
     - Store only the interpretation (`resume` table, one row); never the file or its text, and never log resume content.
-    - Extraction (`adapter/resumetext`) uses the standard library only and caps unpacked sizes.
+    - Extraction (`adapter/resumetext`) caps unpacked sizes: `.docx` with the standard library; `.pdf` through `ledongthuc/pdf`, at most 30 pages, each page's decoded content measured through a capped reader first, panics recovered.
     - Resume data never leaves the machine: no outbound requests with it.
 
 ## Testing defaults

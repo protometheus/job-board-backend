@@ -2,7 +2,10 @@ module github.com/protometheus/claude-poc-backend
 
 go 1.27.4
 
-require modernc.org/sqlite v1.62.0
+require (
+	github.com/ledongthuc/pdf v0.0.0-20261020125853-5e46805f718e
+	modernc.org/sqlite v1.62.0
+)
 
 require (
 	github.com/dustin/go-humanize v1.1.0 // indirect
