@@ -125,7 +125,7 @@ func TestResumeUploadErrors(t *testing.T) {
 		want int
 		msg  string
 	}{
-		{fmt.Errorf("ext: %w", usecase.ErrUnsupportedResume), 415, "Upload a .docx, .txt or .md file"},
+		{fmt.Errorf("ext: %w", usecase.ErrUnsupportedResume), 415, "Upload a .pdf, .docx, .txt or .md file"},
 		{fmt.Errorf("zip: secret detail: %w", usecase.ErrUnreadableResume), 422, "The resume file could not be read"},
 		{usecase.ErrNoSkillsFound, 422, "No skills were recognized in this resume"},
 		{fmt.Errorf("11 MB: %w", usecase.ErrResumeTooLarge), 413, "Resume files can be at most 10 MB"},

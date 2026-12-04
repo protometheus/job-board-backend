@@ -63,7 +63,7 @@ func TestExtractRejects(t *testing.T) {
 		content    []byte
 		want       error
 	}{
-		{"pdf", "cv.pdf", []byte("%PDF-1.7"), usecase.ErrUnsupportedResume},
+		{"doc", "cv.doc", []byte("\xd0\xcf\x11\xe0"), usecase.ErrUnsupportedResume},
 		{"no extension", "resume", []byte("Go"), usecase.ErrUnsupportedResume},
 		{"binary text", "cv.txt", []byte("Go\x00\x01"), usecase.ErrUnreadableResume},
 		{"invalid utf8", "cv.txt", []byte{0xff, 0xfe, 'G'}, usecase.ErrUnreadableResume},
