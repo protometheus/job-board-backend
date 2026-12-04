@@ -59,13 +59,12 @@ func run(log *slog.Logger) error {
 	}
 
 	search := usecase.NewBoardSearch(usecase.BoardSearchDeps{
-		Sources:    boards.All(boards.NewClient(15 * time.Second)),
-		Cache:      cache,
-		History:    history,
-		Now:        time.Now,
-		MaxResults: cfg.MaxResults,
-		PageSize:   cfg.PageSize,
-		Log:        log,
+		Sources:  boards.All(boards.NewClient(15 * time.Second)),
+		Cache:    cache,
+		History:  history,
+		Now:      time.Now,
+		PageSize: cfg.PageSize,
+		Log:      log,
 	})
 
 	status := usecase.NewStatusService(usecase.StatusDeps{Search: search, Storage: db, Now: time.Now,

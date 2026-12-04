@@ -13,8 +13,10 @@ import (
 
 const (
 	searchTTL          = 15 * time.Minute
-	searchCacheVersion = 1    // bump when cached filtering or ranking changes
-	maxStored          = 1000 // jobs kept per cached search, before the age filter and cap
+	searchCacheVersion = 2 // bump when cached filtering, ranking or the stored shape changes
+	// maxRoundsPerRequest bounds how many batches one request may fetch from
+	// each board while filling a page, so a request never fetches everything.
+	maxRoundsPerRequest = 3
 )
 
 // SortKeys are the accepted sort orders; "relevance" keeps the ranked order.
@@ -29,7 +31,7 @@ type SearchParams struct {
 	Location string
 	Sources  []string
 	Sort     string // one of SortKeys; "" means relevance
-	Page     int    // 1-based; clamped to the available pages
+	Page     int    // 1-based; more batches are fetched as needed to fill it
 	MaxAge   string // a key of domain.MaxAgeOptions; "" means the default
 }
 
@@ -42,50 +44,45 @@ type SourceStatus struct {
 	Error     string       `json:"error,omitempty"`
 }
 
-// SearchPage is one page of results.
+// SearchPage is one page of results. Total counts the jobs loaded so far;
+// HasMore is true while loaded jobs remain past this page or a board has
+// more batches.
 type SearchPage struct {
 	Jobs         []domain.RankedJob
 	Total        int
 	Page         int
-	Pages        int
 	PageSize     int
+	HasMore      bool
 	Sort         string
 	MaxAge       string
-	NearMaxCount int // across all pages
+	NearMaxCount int // across all loaded jobs
 	Sources      []SourceStatus
 	Cached       bool
 	SearchedAt   time.Time
 }
 
-// searchResult is the memoized, unpaged result of a search.
-type searchResult struct {
-	Jobs    []collapsedJob `json:"jobs"`
-	Sources []SourceStatus `json:"sources"`
-}
-
 // BoardSearch searches the selected job boards and merges their results.
 type BoardSearch struct {
-	sources    []JobSource
-	byID       map[string]JobSource
-	cache      Cache
-	memo       *memoizer
-	history    PostingHistory
-	now        Clock
-	maxResults int
-	pageSize   int
-	log        *slog.Logger
-	activity   *activity // board fetches and searches, for the status report
+	sources  []JobSource
+	byID     map[string]JobSource
+	cache    Cache
+	memo     *memoizer
+	history  PostingHistory
+	now      Clock
+	pageSize int
+	log      *slog.Logger
+	activity *activity // board fetches and searches, for the status report
+	locks    *keyedLocks
 }
 
 // BoardSearchDeps are BoardSearch's dependencies. History may be nil.
 type BoardSearchDeps struct {
-	Sources    []JobSource
-	Cache      Cache
-	History    PostingHistory
-	Now        Clock
-	MaxResults int
-	PageSize   int
-	Log        *slog.Logger
+	Sources  []JobSource
+	Cache    Cache
+	History  PostingHistory
+	Now      Clock
+	PageSize int
+	Log      *slog.Logger
 }
 
 // NewBoardSearch builds the search use case.
@@ -101,7 +98,7 @@ func NewBoardSearch(d BoardSearchDeps) *BoardSearch {
 		d.Log = slog.Default()
 	}
 	return &BoardSearch{sources: d.Sources, byID: byID, cache: d.Cache, memo: newMemoizer(d.Cache), history: d.History,
-		now: d.Now, maxResults: d.MaxResults, pageSize: d.PageSize, log: d.Log, activity: newActivity(d.Sources)}
+		now: d.Now, pageSize: d.PageSize, log: d.Log, activity: newActivity(d.Sources), locks: newKeyedLocks()}
 }
 
 // Boards lists the selectable boards in display order.
@@ -122,92 +119,75 @@ func (s *BoardSearch) ClearCache(ctx context.Context) (int, error) {
 
 func normalizeQuery(s string) string { return strings.Join(strings.Fields(strings.ToLower(s)), " ") }
 
-// Search returns one page. Order: age filter → cap (by relevance) → sort → page,
-// all applied after the cache, so paging, sorting and the age filter never refetch.
+// Search returns one page. Results are built incrementally: the first request
+// reads one batch from each board; a later page that runs past the loaded jobs
+// reads the next batch only from boards that have more. Loaded jobs never move
+// between pages, because each batch is sorted only within itself.
 func (s *BoardSearch) Search(ctx context.Context, p SearchParams) (SearchPage, error) {
-	result, cached, searchedAt, err := s.fullSearch(ctx, p)
+	ids := uniqueKnown(p.Sources, s.byID)
+	if len(ids) == 0 {
+		return SearchPage{}, ErrNoValidSources
+	}
+	key := fmt.Sprintf("search:v%d:%s:%s:%s", searchCacheVersion, strings.Join(ids, ","),
+		normalizeQuery(p.Keywords), normalizeQuery(p.Location))
+	defer s.locks.lock(key)()
+
+	result, cached, err := s.loadResult(ctx, key, ids)
 	if err != nil {
 		return SearchPage{}, err
 	}
-	s.activity.recordSearch(s.now(), cached)
 	maxAgeKey := p.MaxAge
 	if _, ok := domain.MaxAgeOptions[maxAgeKey]; !ok {
 		maxAgeKey = domain.DefaultMaxAge
 	}
 	maxDays := domain.MaxAgeOptions[maxAgeKey]
-	now := s.now()
-
-	capped := make([]domain.RankedJob, 0, min(len(result.Jobs), s.maxResults))
-	nearMaxCount := 0
-	shownBySource := map[string]int{}
-	for _, c := range result.Jobs {
-		if len(capped) == s.maxResults {
-			break
-		}
-		if !domain.WithinMaxAge(c.Job, now, maxDays) {
-			continue
-		}
-		rj := domain.RankedJob{Job: c.Job, RepostCount: c.RepostCount, LastRepostedAt: c.LastRepostedAt}
-		if age, near, ok := domain.Age(c.Job, now, maxDays); ok {
-			rj.AgeDays, rj.NearMaxAge = &age, near
-		}
-		if rj.NearMaxAge {
-			nearMaxCount++
-		}
-		shownBySource[c.Source]++
-		capped = append(capped, rj)
-	}
-
 	sortKey := p.Sort
 	if !contains(SortKeys, sortKey) {
 		sortKey = "relevance"
 	}
-	sortJobs(capped, sortKey)
+	want := max(1, p.Page) * s.pageSize
 
-	pages := max(1, (len(capped)+s.pageSize-1)/s.pageSize)
-	page := min(max(1, p.Page), pages)
-	start := min((page-1)*s.pageSize, len(capped))
-	end := min(start+s.pageSize, len(capped))
-
-	// Per-board counts reflect what's shown after the age filter and cap.
-	sources := make([]SourceStatus, len(result.Sources))
-	for i, st := range result.Sources {
-		if st.Error == "" {
-			st.Count = shownBySource[st.Board.ID]
-		}
-		sources[i] = st
+	v := s.visible(result, maxDays, sortKey)
+	grew := false
+	for round := 0; len(v.jobs) < want && len(result.Cursors) > 0 && round < maxRoundsPerRequest; round++ {
+		s.loadMore(ctx, &result, p.Keywords, p.Location)
+		v, grew = s.visible(result, maxDays, sortKey), true
 	}
+	if grew {
+		s.saveResult(ctx, key, result)
+	}
+	fromCache := cached && !grew
+	s.activity.recordSearch(s.now(), fromCache)
 
-	return SearchPage{Jobs: capped[start:end], Total: len(capped), Page: page, Pages: pages, PageSize: s.pageSize,
-		Sort: sortKey, MaxAge: maxAgeKey, NearMaxCount: nearMaxCount, Sources: sources, Cached: cached,
-		SearchedAt: searchedAt}, nil
+	pages := max(1, (len(v.jobs)+s.pageSize-1)/s.pageSize)
+	page := min(max(1, p.Page), pages)
+	start := min((page-1)*s.pageSize, len(v.jobs))
+	end := min(start+s.pageSize, len(v.jobs))
+	return SearchPage{Jobs: v.jobs[start:end], Total: len(v.jobs), Page: page, PageSize: s.pageSize,
+		HasMore: end < len(v.jobs) || len(result.Cursors) > 0, Sort: sortKey, MaxAge: maxAgeKey,
+		NearMaxCount: v.nearMax, Sources: v.sources, Cached: fromCache, SearchedAt: result.SearchedAt}, nil
 }
 
-// fullSearch returns the memoized, unpaged result for a query.
-func (s *BoardSearch) fullSearch(ctx context.Context, p SearchParams) (searchResult, bool, time.Time, error) {
-	ids := uniqueKnown(p.Sources, s.byID)
-	if len(ids) == 0 {
-		return searchResult{}, false, time.Time{}, ErrNoValidSources
-	}
-	key := fmt.Sprintf("search:v%d:%s:%s:%s", searchCacheVersion, strings.Join(ids, ","),
-		normalizeQuery(p.Keywords), normalizeQuery(p.Location))
-
+// loadResult returns the cached search state, or a fresh one whose boards all
+// start at their first batch.
+func (s *BoardSearch) loadResult(ctx context.Context, key string, ids []string) (searchResult, bool, error) {
 	var result searchResult
-	if createdAt, ok, err := s.cache.Get(ctx, key, &result); err != nil {
-		return searchResult{}, false, time.Time{}, err
+	if _, ok, err := s.cache.Get(ctx, key, &result); err != nil {
+		return searchResult{}, false, err
 	} else if ok {
-		return result, true, createdAt, nil
+		return result, true, nil
 	}
+	return newSearchResult(ids, s.byID, s.now()), false, nil
+}
 
-	result = s.runSearch(ctx, p.Keywords, p.Location, ids)
-	// Don't memoize a search where every board failed; try again next time.
+// saveResult caches the search state, unless every board failed (try again next time).
+func (s *BoardSearch) saveResult(ctx context.Context, key string, result searchResult) {
 	for _, st := range result.Sources {
 		if st.Error == "" {
 			if err := s.cache.Set(ctx, key, result, searchTTL); err != nil {
 				s.log.Warn("caching search failed", "err", err)
 			}
-			break
+			return
 		}
 	}
-	return result, false, s.now(), nil
 }

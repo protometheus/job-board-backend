@@ -16,7 +16,6 @@ type Config struct {
 	Port           int      // default 8080
 	DataDir        string   // holds cache.db; default ./data
 	AllowedOrigins []string // the web app's origins allowed to make POST requests
-	MaxResults     int      // jobs per search across all pages (1–250)
 	PageSize       int      // jobs per page (5–100)
 }
 
@@ -44,7 +43,6 @@ func Load(getenv func(string) string) Config {
 		Port:           clampInt(getenv("PORT"), 8080, 1, 65535),
 		DataDir:        orDefault(getenv("DATA_DIR"), "data"),
 		AllowedOrigins: splitList(orDefault(getenv("ALLOWED_ORIGINS"), "http://127.0.0.1:3000,http://localhost:3000")),
-		MaxResults:     clampInt(getenv("BOARDS_MAX_RESULTS"), 250, 1, 250),
 		PageSize:       clampInt(getenv("BOARDS_PAGE_SIZE"), 25, 5, 100),
 	}
 }

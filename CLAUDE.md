@@ -4,7 +4,7 @@ Guidance for Claude (and humans) working in this repository.
 
 ## What this service is
 
-`claude-poc-backend` is the **Job Boards API**: a local-only Go service that searches 15 public job boards and returns **US-eligible, remote-friendly tech jobs**. Results are paginated (250 max, 25 per page), filtered by age, ranked by relevance, and marked when a job has been reposted. The web app in the `claude-poc` repo is its only client: its Express server proxies `/api/*` to this service on `127.0.0.1`.
+`claude-poc-backend` is the **Job Boards API**: a local-only Go service that searches public job boards and returns **US-eligible, remote-friendly tech jobs with descriptions**. Results have no total cap: boards are read in batches as the user loads more (25 per page), filtered by age, ranked by relevance, and marked when a job has been reposted. The web app in the `claude-poc` repo is its only client: its Express server proxies `/api/*` to this service on `127.0.0.1`.
 
 `GET /api/status` reports health and activity (`usecase/status.go`, with fetch and search tracking in `usecase/activity.go`); the service's own **status page** at `/status` shows it (`adapter/httpapi/page.go` + `web/`; `/` redirects there). Status data stays generic: board errors are short categories ("HTTP 404", "Timed out"), never raw error messages, URLs or stack traces.
 
@@ -72,10 +72,20 @@ internal/config         environment → validated Config
     - add its host to `AllowedHosts`,
     - add a fixture test (the allowlist test checks request hosts automatically).
 
-    Only add boards that are public (no key or account) and that expose a location, or an explicit US-eligibility statement, plus a posting date. Bump a provider's `version` when its query or mapping changes.
-14. **Cache, then shape.**
-    - Each full search is memoized, uncapped. Age filter → 250 cap (by relevance) → sort → page are all applied after the cache, so paging, sorting and the age filter never refetch.
-    - Bump `searchCacheVersion` when cached filtering or ranking changes.
+    **Board criteria.** Only list a board that is all of these:
+    - **public:** no key or account,
+    - **safe and reputable:** a well-known board, with an official JSON API or RSS feed; never scrape, follow redirects or load scripts,
+    - **clear:** each job has a location or an explicit US-eligibility statement, plus a posting date (no gated, partial or confusing listings),
+    - **tangible:** it regularly yields **at least 10** US-eligible, remote, tech jobs with descriptions (measure with no keywords and `maxAge=any`).
+
+    Remove a board that stops meeting these. Bump a provider's `version` when its query or mapping changes.
+    - **Batches:** a board that pages or has several feeds reads one per batch (`paged`, `indexed`). A single-response board uses `single`. Never read every page in one batch.
+14. **Batches, cache, then shape.**
+    - A search is built incrementally (`usecase/batches.go`). The first request reads one batch per board; a page past the loaded jobs reads the next batch only from boards with more, at most `maxRoundsPerRequest` rounds per request.
+    - The search state (loaded segments and board cursors) is cached. The age filter, sort and page are applied after the cache, so they never refetch.
+    - Each round of batches is one segment, sorted only within itself, so jobs already shown never move. Requests for the same search are serialized (`keyedLocks`).
+    - No total cap on jobs or boards.
+    - Bump `searchCacheVersion` when cached filtering, ranking or the stored shape changes.
     - The cache is cleared on every start and by `POST /api/cache/clear`.
     - The posting history is separate: it persists across restarts and Refresh, and keeps 180 days.
 15. **Minimal dependencies.** Prefer the standard library (`net/http`, `encoding/json`, `encoding/xml`, `log/slog`, `database/sql`). The only third-party module is `modernc.org/sqlite`, a pure-Go driver chosen to avoid cgo. Justify any new module in its PR, pin an exact version at least two weeks old, and run `go mod tidy`.
@@ -162,9 +172,9 @@ When a finished change here alters the API contract with `claude-poc`, start the
 6. **Generic errors to clients.** Log details server-side with `slog`, and return generic messages. One failing board reports "Unavailable right now" and never fails the whole search. Panics are recovered and returned as a 500.
 7. **No secrets.** No credentials are needed anywhere. `.env` files and `data/` are gitignored. Check `git status` before committing.
 8. **Respect each job board's terms.**
-   - Credit the board by name and link to the original posting (Remotive, Remote OK and Jobicy require this).
+   - Credit the board by name and link to the original posting (Remote OK and Jobicy require this).
    - No board logos (Remote OK's is trademarked).
-   - Keep each provider's TTL. Remotive asks for at most about 4 requests a day, hence 12 h.
+   - Keep each provider's TTL.
    - Use the boards' APIs and feeds; never scrape individual job pages.
 9. **Server hardening.**
    - Keep the `http.Server` read, write and idle timeouts, and graceful shutdown on SIGINT/SIGTERM.

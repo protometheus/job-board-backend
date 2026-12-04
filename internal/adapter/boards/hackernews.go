@@ -79,7 +79,7 @@ func hackerNews() *provider {
 	return &provider{
 		board: domain.Board{ID: "hackernews", Name: "HN: Who is hiring?", Homepage: "https://news.ycombinator.com"},
 		ttl:   6 * hour, version: 1, serverSide: false, // the thread changes slowly
-		fetch: func(ctx context.Context, p *provider, _ string) ([]domain.Job, error) {
+		fetch: single(func(ctx context.Context, p *provider, _ string) ([]domain.Job, error) {
 			var search struct {
 				Hits []struct {
 					Title    string `json:"title"`
@@ -111,6 +111,6 @@ func hackerNews() *provider {
 					WorkplaceType: h.WorkplaceType, PostedAt: c.CreatedAt.Time(), Tags: []string{"Hacker News"},
 					URL: "https://news.ycombinator.com/item?id=" + url.QueryEscape(string(c.ID)), Description: c.Text}
 			}), nil
-		},
+		}),
 	}
 }

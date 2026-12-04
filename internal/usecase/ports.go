@@ -20,7 +20,17 @@ type JobSource interface {
 	CacheVersion() int
 	// SearchesServerSide is false for feed-style boards whose response ignores keywords.
 	SearchesServerSide() bool
-	FetchJobs(ctx context.Context, keywords string) ([]domain.Job, error)
+	// FetchBatch fetches one batch of jobs. The first batch has cursor "";
+	// each later one passes the previous Batch.Next.
+	FetchBatch(ctx context.Context, keywords, cursor string) (Batch, error)
+}
+
+// Batch is one batch of a board's jobs. Next is the cursor of the following
+// batch, or "" when the board has no more. Boards are read a batch at a time,
+// only when a search needs more results.
+type Batch struct {
+	Jobs []domain.Job `json:"jobs"`
+	Next string       `json:"next"`
 }
 
 // Cache stores JSON-serializable values with an expiry.
