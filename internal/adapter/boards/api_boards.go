@@ -30,7 +30,7 @@ type remoteOKJob struct {
 func remoteOK() *provider {
 	return &provider{
 		board: domain.Board{ID: "remoteok", Name: "Remote OK", Homepage: "https://remoteok.com"},
-		ttl:   hour, version: 1, serverSide: false,
+		ttl:   hour, version: 2, serverSide: false,
 		fetch: single(func(ctx context.Context, p *provider, _ string) ([]domain.Job, error) {
 			var body []remoteOKJob
 			if err := getJSON(ctx, p.fetcher, "https://remoteok.com/api", defaultMaxBytes, &body); err != nil {
@@ -79,7 +79,7 @@ const himalayasPageSize = 20
 func himalayas() *provider {
 	return &provider{
 		board: domain.Board{ID: "himalayas", Name: "Himalayas", Homepage: "https://himalayas.app"},
-		ttl:   hour, version: 2, serverSide: true,
+		ttl:   hour, version: 3, serverSide: true,
 		fetch: paged(1, func(ctx context.Context, p *provider, keywords string, page int) ([]domain.Job, bool, error) {
 			q := url.Values{"country": {"US"}, "page": {strconv.Itoa(page)}}
 			if keywords != "" {
@@ -136,7 +136,7 @@ var jobicyIndustries = []string{"dev", "engineering", "data-science", "devops"}
 func jobicy() *provider {
 	return &provider{
 		board: domain.Board{ID: "jobicy", Name: "Jobicy", Homepage: "https://jobicy.com"},
-		ttl:   hour, version: 2, serverSide: true,
+		ttl:   hour, version: 3, serverSide: true,
 		fetch: indexed(len(jobicyIndustries), func(ctx context.Context, p *provider, keywords string, i int) ([]domain.Job, error) {
 			q := url.Values{"geo": {"usa"}, "industry": {jobicyIndustries[i]}, "count": {"100"}}
 			if keywords != "" {

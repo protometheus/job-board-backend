@@ -78,7 +78,7 @@ type hnComment struct {
 func hackerNews() *provider {
 	return &provider{
 		board: domain.Board{ID: "hackernews", Name: "HN: Who is hiring?", Homepage: "https://news.ycombinator.com"},
-		ttl:   6 * hour, version: 1, serverSide: false, // the thread changes slowly
+		ttl:   6 * hour, version: 2, serverSide: false, // the thread changes slowly
 		fetch: single(func(ctx context.Context, p *provider, _ string) ([]domain.Job, error) {
 			var search struct {
 				Hits []struct {
