@@ -128,6 +128,7 @@ func TestResumeUploadErrors(t *testing.T) {
 		{fmt.Errorf("ext: %w", usecase.ErrUnsupportedResume), 415, "Upload a .docx, .txt or .md file"},
 		{fmt.Errorf("zip: secret detail: %w", usecase.ErrUnreadableResume), 422, "The resume file could not be read"},
 		{usecase.ErrNoSkillsFound, 422, "No skills were recognized in this resume"},
+		{fmt.Errorf("11 MB: %w", usecase.ErrResumeTooLarge), 413, "Resume files can be at most 10 MB"},
 		{fmt.Errorf("disk full at /secret/path"), 500, "Internal server error"},
 	}
 	for _, c := range cases {
@@ -153,5 +154,12 @@ func TestSearchPresentsMatch(t *testing.T) {
 	b, _ := json.Marshal(presentJob(domain.RankedJob{Job: domain.Job{ID: "a:2"}}))
 	if !strings.Contains(string(b), `"match":null`) {
 		t.Fatalf("no-match job: %s", b)
+	}
+}
+
+func TestResumeBodyLimitFitsTheLargestFile(t *testing.T) {
+	encoded := base64.StdEncoding.EncodedLen(usecase.MaxResumeBytes)
+	if encoded+maxFilenameRunes*4+100 > maxResumeBodyBytes {
+		t.Fatalf("a %d-byte file encodes to %d bytes, over the %d-byte body limit", usecase.MaxResumeBytes, encoded, maxResumeBodyBytes)
 	}
 }

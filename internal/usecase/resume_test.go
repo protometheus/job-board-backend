@@ -24,14 +24,15 @@ func (m *memResumes) Delete(context.Context) (bool, error) {
 	return was, nil
 }
 
-// textExtractor treats the content as the text, and rejects ".pdf".
+// textExtractor treats the content as the text, capped like the real
+// extractor's text limit, and rejects ".pdf".
 type textExtractor struct{}
 
 func (textExtractor) Extract(filename string, content []byte) (string, error) {
 	if filename == "cv.pdf" {
 		return "", ErrUnsupportedResume
 	}
-	return string(content), nil
+	return string(content[:min(len(content), 4096)]), nil
 }
 
 func newResumeService(store ResumeStore) *ResumeService {
@@ -71,7 +72,8 @@ func TestResumeUploadRejects(t *testing.T) {
 		want       error
 	}{
 		{"empty", "cv.txt", nil, ErrUnreadableResume},
-		{"too big", "cv.txt", make([]byte, MaxResumeBytes+1), ErrUnreadableResume},
+		{"10 MB is allowed", "cv.txt", []byte(strings.Repeat("Go ", MaxResumeBytes/3)), nil},
+		{"too big", "cv.txt", make([]byte, MaxResumeBytes+1), ErrResumeTooLarge},
 		{"unsupported", "cv.pdf", []byte("x"), ErrUnsupportedResume},
 		{"no skills", "cv.txt", []byte("I like gardening."), ErrNoSkillsFound},
 	}
