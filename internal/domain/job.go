@@ -24,6 +24,7 @@ type Job struct {
 	Salary        string    `json:"salary"`
 	Tags          []string  `json:"tags"`
 	URL           string    `json:"url"`
+	ApplyURL      string    `json:"applyUrl"`
 	Description   string    `json:"description"`
 	SearchText    string    `json:"searchText"`
 }

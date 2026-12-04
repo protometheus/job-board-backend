@@ -138,6 +138,7 @@ func formatSalary(lo, hi float64, currency, period string) string {
 // rawJob is a provider's mapping of one record, before sanitizing.
 type rawJob struct {
 	ID, Title, Company, Location, WorkplaceType, Salary, URL string
+	ApplyURL                                                 string // the board's own apply page, if it has one
 	Description                                              string // HTML allowed
 	PostedAt                                                 time.Time
 	Tags                                                     []string
@@ -159,6 +160,13 @@ func newJob(board domain.Board, r rawJob) (domain.Job, bool) {
 	description := htmlToText(r.Description)
 	company := cleanText(r.Company, 120)
 	salary := cleanText(r.Salary, 60)
+	apply := applyURLFrom(r.Description)
+	if apply == "" {
+		apply = safeURL(r.ApplyURL)
+	}
+	if apply == "" {
+		apply = link
+	}
 	if salary == "" {
 		salary = salaryFromText(description)
 	}
@@ -167,7 +175,7 @@ func newJob(board domain.Board, r rawJob) (domain.Job, bool) {
 		ID: board.ID + ":" + id, Source: board.ID, SourceName: board.Name,
 		Title: title, Company: company, Location: cleanText(r.Location, 200),
 		WorkplaceType: cleanText(r.WorkplaceType, 20), PostedAt: r.PostedAt, Salary: salary,
-		Tags: tagsOut, URL: link, Description: description, SearchText: search,
+		Tags: tagsOut, URL: link, ApplyURL: apply, Description: description, SearchText: search,
 	}, true
 }
 

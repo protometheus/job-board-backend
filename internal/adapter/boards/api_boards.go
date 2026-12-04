@@ -24,13 +24,14 @@ type remoteOKJob struct {
 	SalaryMax   flexFloat    `json:"salary_max"`
 	Tags        []flexString `json:"tags"`
 	URL         string       `json:"url"`
+	ApplyURL    string       `json:"apply_url"`
 	Description string       `json:"description"`
 }
 
 func remoteOK() *provider {
 	return &provider{
 		board: domain.Board{ID: "remoteok", Name: "Remote OK", Homepage: "https://remoteok.com"},
-		ttl:   hour, version: 2, serverSide: false,
+		ttl:   hour, version: 3, serverSide: false,
 		fetch: single(func(ctx context.Context, p *provider, _ string) ([]domain.Job, error) {
 			var body []remoteOKJob
 			if err := getJSON(ctx, p.fetcher, "https://remoteok.com/api", defaultMaxBytes, &body); err != nil {
@@ -51,7 +52,7 @@ func remoteOK() *provider {
 				return rawJob{ID: string(j.ID), Title: j.Position, Company: j.Company, Location: location,
 					WorkplaceType: "Remote", PostedAt: j.Date.Time(),
 					Salary: formatSalary(float64(j.SalaryMin), float64(j.SalaryMax), "", "annual"),
-					Tags:   strs(j.Tags), URL: j.URL, Description: j.Description}
+					Tags:   strs(j.Tags), URL: j.URL, ApplyURL: j.ApplyURL, Description: j.Description}
 			}), nil
 		}),
 	}
@@ -60,6 +61,7 @@ func remoteOK() *provider {
 type himalayasJob struct {
 	GUID         string       `json:"guid"`
 	Title        string       `json:"title"`
+	ApplyURL     string       `json:"applicationLink"`
 	Company      string       `json:"companyName"`
 	Restrictions []flexString `json:"locationRestrictions"`
 	PubDate      flexTime     `json:"pubDate"`
@@ -79,7 +81,7 @@ const himalayasPageSize = 20
 func himalayas() *provider {
 	return &provider{
 		board: domain.Board{ID: "himalayas", Name: "Himalayas", Homepage: "https://himalayas.app"},
-		ttl:   hour, version: 3, serverSide: true,
+		ttl:   hour, version: 4, serverSide: true,
 		fetch: paged(1, func(ctx context.Context, p *provider, keywords string, page int) ([]domain.Job, bool, error) {
 			q := url.Values{"country": {"US"}, "page": {strconv.Itoa(page)}}
 			if keywords != "" {
@@ -103,7 +105,7 @@ func himalayas() *provider {
 				return rawJob{ID: j.GUID, Title: j.Title, Company: j.Company, Location: location,
 					WorkplaceType: "Remote", PostedAt: j.PubDate.Time(),
 					Salary: formatSalary(float64(j.MinSalary), float64(j.MaxSalary), j.Currency, j.SalaryPeriod),
-					Tags:   strs(j.Categories), URL: j.GUID, Description: description}
+					Tags:   strs(j.Categories), URL: j.GUID, ApplyURL: j.ApplyURL, Description: description}
 			})
 			return jobs, len(body.Jobs) == himalayasPageSize, nil
 		}),
@@ -136,7 +138,7 @@ var jobicyIndustries = []string{"dev", "engineering", "data-science", "devops"}
 func jobicy() *provider {
 	return &provider{
 		board: domain.Board{ID: "jobicy", Name: "Jobicy", Homepage: "https://jobicy.com"},
-		ttl:   hour, version: 3, serverSide: true,
+		ttl:   hour, version: 4, serverSide: true,
 		fetch: indexed(len(jobicyIndustries), func(ctx context.Context, p *provider, keywords string, i int) ([]domain.Job, error) {
 			q := url.Values{"geo": {"usa"}, "industry": {jobicyIndustries[i]}, "count": {"100"}}
 			if keywords != "" {
