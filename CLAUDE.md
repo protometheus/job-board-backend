@@ -6,6 +6,8 @@ Guidance for Claude (and humans) working in this repository.
 
 `claude-poc-backend` is the **Job Boards API**: a local-only Go service that searches 15 public job boards and returns **US-eligible, remote-friendly tech jobs**. Results are paginated (250 max, 25 per page), filtered by age, ranked by relevance, and marked when a job has been reposted. The web app in the `claude-poc` repo is its only client: its Express server proxies `/api/*` to this service on `127.0.0.1`.
 
+`GET /api/status` reports health and activity (`usecase/status.go`, with fetch and search tracking in `usecase/activity.go`); the web app's Status page shows it. Status data stays generic: board errors are short categories ("HTTP 404", "Timed out"), never raw error messages, URLs or stack traces.
+
 Commands:
 - `go run ./cmd/jobboard` starts the service on `http://127.0.0.1:8080`.
 - `go test ./...` runs the tests.

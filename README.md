@@ -42,7 +42,8 @@ Configuration comes from environment variables, all optional:
 | GET | `/api/boards` | The 15 boards: `{ boards: [{ id, name, homepage }] }` |
 | GET | `/api/boards/search` | Query: `q`, `location`, `sources` (comma-separated board ids, required), `sort` (`relevance`/`newest`/`title`/`company`), `page`, `maxAge` (`1`/`3`/`7`/`14`/`30`/`90`/`any`, default `30`). Returns `{ count, jobs, total, page, pages, pageSize, sort, maxAge, nearMaxCount, sources, cached, searchedAt }`. Each job has `ageDays`, `nearMaxAge`, `repostCount` and `lastRepostedAt`. |
 | POST | `/api/cache/clear` | Empty the result cache. JSON body `{}`; needs an allowed `Origin`. Returns `{ cleared }` |
-| GET | `/healthz` | Health check |
+| GET | `/api/status` | Health and activity: `status` (`ok` / `degraded` when a board's last fetch failed / `down` when storage is unavailable), `version`, `startedAt`, `uptimeSeconds`, `storage` (`ok`, `cacheEntries`, `historyPostings`), `searches` (`total`, `cached`, `lastAt`), `summary` and per-board `boards` (`state` `ok`/`failing`/`idle`, `fetches`, `failures`, `lastFetchAt`, `lastSuccessAt`, `lastJobCount`, `lastError`). HTTP 503 when down. Board errors are short, generic descriptions ("HTTP 404", "Timed out"); details stay in the log. |
+| GET | `/healthz` | Liveness check (`{ status: "ok" }`) |
 
 Requests must use `127.0.0.1:<port>` or `localhost:<port>` as the `Host`.
 

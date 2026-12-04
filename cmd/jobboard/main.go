@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime"
+	"runtime/debug"
 	"syscall"
 	"time"
 
@@ -33,6 +35,7 @@ func main() {
 }
 
 func run(log *slog.Logger) error {
+	startedAt := time.Now()
 	cfg := config.Load(os.Getenv)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -65,10 +68,13 @@ func run(log *slog.Logger) error {
 		Log:        log,
 	})
 
+	status := usecase.NewStatusService(usecase.StatusDeps{Search: search, Storage: db, Now: time.Now,
+		StartedAt: startedAt, Version: version(), Log: log})
+
 	srv := &http.Server{
 		Addr: cfg.Addr(),
-		Handler: httpapi.NewHandler(httpapi.Deps{Search: search, AllowedHosts: cfg.AllowedHosts(),
-			AllowedOrigins: cfg.AllowedOrigins, Log: log}),
+		Handler: httpapi.NewHandler(httpapi.Deps{Search: search, Status: status,
+			AllowedHosts: cfg.AllowedHosts(), AllowedOrigins: cfg.AllowedOrigins, Log: log}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      90 * time.Second, // a cold search fans out to 15 boards
@@ -112,4 +118,33 @@ func purgeExpiredHourly(ctx context.Context, cache usecase.Cache, log *slog.Logg
 			}
 		}
 	}
+}
+
+// version identifies the running build: the Go version plus the VCS revision
+// when the binary was built from a git checkout (go build stamps it).
+func version() string {
+	v := runtime.Version()
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return v
+	}
+	rev, dirty := "", false
+	for _, s := range info.Settings {
+		switch s.Key {
+		case "vcs.revision":
+			rev = s.Value
+		case "vcs.modified":
+			dirty = s.Value == "true"
+		}
+	}
+	if len(rev) > 7 {
+		rev = rev[:7]
+	}
+	if rev == "" {
+		return v
+	}
+	if dirty {
+		rev += "-dirty"
+	}
+	return v + " · " + rev
 }

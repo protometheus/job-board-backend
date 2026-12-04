@@ -87,6 +87,28 @@ func TestHistoryRecordsDedupesAndPurges(t *testing.T) {
 	}
 }
 
+func TestStorageStats(t *testing.T) {
+	ctx, c := context.Background(), newClock()
+	db := openMem(t, c)
+	if err := db.Ping(ctx); err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Cache().Set(ctx, "live", 1, time.Hour)
+	_ = db.Cache().Set(ctx, "expired", 1, time.Second)
+	c.advance(2 * time.Second)
+	_ = db.History().Record(ctx, []usecase.Posting{{Key: "k", URL: "https://a.example/1", PostedAt: c.t}})
+	if n, _ := db.CacheEntries(ctx); n != 1 {
+		t.Errorf("CacheEntries = %d, want 1 (expired entries excluded)", n)
+	}
+	if n, _ := db.HistoryPostings(ctx); n != 1 {
+		t.Errorf("HistoryPostings = %d", n)
+	}
+	db.Close()
+	if err := db.Ping(ctx); err == nil {
+		t.Error("Ping on a closed database should fail")
+	}
+}
+
 func TestFileIsCreatedPrivate(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "nested", "cache.db")
 	db, err := Open(path, nil)

@@ -170,6 +170,29 @@ func (h *History) PurgeOlderThan(ctx context.Context, cutoff time.Time) (int, er
 	return rowsAffected(h.d.db.ExecContext(ctx, `DELETE FROM posting_history WHERE posted_at < ?`, cutoff.UnixMilli()))
 }
 
+// DB implements usecase.StorageStats for the status report.
+var _ usecase.StorageStats = (*DB)(nil)
+
+// Ping checks the database answers a query.
+func (d *DB) Ping(ctx context.Context) error {
+	var one int
+	return d.db.QueryRowContext(ctx, `SELECT 1`).Scan(&one)
+}
+
+// CacheEntries counts unexpired cache entries.
+func (d *DB) CacheEntries(ctx context.Context) (int, error) {
+	var n int
+	err := d.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM cache WHERE expires_at > ?`, d.now().UnixMilli()).Scan(&n)
+	return n, err
+}
+
+// HistoryPostings counts postings remembered for repost detection.
+func (d *DB) HistoryPostings(ctx context.Context) (int, error) {
+	var n int
+	err := d.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM posting_history`).Scan(&n)
+	return n, err
+}
+
 func rowsAffected(res sql.Result, err error) (int, error) {
 	if err != nil {
 		return 0, err

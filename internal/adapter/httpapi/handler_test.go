@@ -43,8 +43,63 @@ func (f *fakeSearch) ClearCache(context.Context) (int, error) {
 const host = "127.0.0.1:8080"
 const appOrigin = "http://127.0.0.1:3000"
 
+type fakeStatus struct{ report usecase.StatusReport }
+
+func (f fakeStatus) Status(context.Context) usecase.StatusReport { return f.report }
+
 func newServer(f *fakeSearch) http.Handler {
 	return NewHandler(Deps{Search: f, AllowedHosts: []string{host, "localhost:8080"}, AllowedOrigins: []string{appOrigin}})
+}
+
+func newServerWithStatus(r usecase.StatusReport) http.Handler {
+	return NewHandler(Deps{Search: &fakeSearch{}, Status: fakeStatus{r}, AllowedHosts: []string{host}, AllowedOrigins: []string{appOrigin}})
+}
+
+func TestStatusEndpoint(t *testing.T) {
+	started := time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
+	fetched := started.Add(time.Hour)
+	report := usecase.StatusReport{State: usecase.StateDegraded, Version: "go1.27.4", StartedAt: started,
+		CheckedAt: started.Add(2 * time.Hour), Storage: usecase.StorageStatus{OK: true, CacheEntries: 4, HistoryPostings: 9},
+		Searches: usecase.SearchActivity{Total: 3, Cached: 1, LastAt: fetched},
+		Boards: []usecase.BoardActivity{
+			{Board: domain.Board{ID: "a", Name: "A"}, Fetches: 2, LastFetchAt: fetched, LastSuccessAt: fetched, LastJobCount: 40},
+			{Board: domain.Board{ID: "b", Name: "B"}, Fetches: 1, Failures: 1, LastFetchAt: fetched, LastError: "HTTP 404"},
+			{Board: domain.Board{ID: "c", Name: "C"}},
+		}}
+	rec := do(newServerWithStatus(report), "GET", "/api/status", nil, "")
+	if rec.Code != 200 {
+		t.Fatalf("status code = %d", rec.Code)
+	}
+	var body statusDTO
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Status != "degraded" || body.UptimeSeconds != 7200 || body.Version != "go1.27.4" || body.StartedAt != "2026-12-04T10:00:00.000Z" {
+		t.Errorf("body = %+v", body)
+	}
+	if !body.Storage.OK || body.Storage.CacheEntries != 4 || body.Searches.Total != 3 || body.Searches.Cached != 1 {
+		t.Errorf("storage/searches = %+v %+v", body.Storage, body.Searches)
+	}
+	if body.Summary.Healthy != 1 || body.Summary.Failing != 1 || body.Summary.Idle != 1 {
+		t.Errorf("summary = %+v", body.Summary)
+	}
+	if s := []string{body.Boards[0].State, body.Boards[1].State, body.Boards[2].State}; s[0] != "ok" || s[1] != "failing" || s[2] != "idle" {
+		t.Errorf("board states = %v", s)
+	}
+	if body.Boards[1].LastError != "HTTP 404" || body.Boards[2].LastFetchAt != "" {
+		t.Errorf("boards = %+v", body.Boards)
+	}
+
+	report.State = usecase.StateDown
+	if rec := do(newServerWithStatus(report), "GET", "/api/status", nil, ""); rec.Code != 503 {
+		t.Errorf("down → %d, want 503", rec.Code)
+	}
+	if rec := do(newServerWithStatus(report), "GET", "/api/status", map[string]string{"Host": "evil.example:8080"}, ""); rec.Code != 403 {
+		t.Errorf("status endpoint must keep the Host guard, got %d", rec.Code)
+	}
+	if rec := do(newServer(&fakeSearch{}), "GET", "/api/status", nil, ""); rec.Code != 404 {
+		t.Errorf("without a status reporter the route is absent, got %d", rec.Code)
+	}
 }
 
 func do(h http.Handler, method, target string, headers map[string]string, body string) *httptest.ResponseRecorder {
