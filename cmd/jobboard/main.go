@@ -54,6 +54,12 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	log.Info("cache reset on startup", "entries", cleared)
+	// The resume is personal data and lives only until the next restart.
+	removed, err := resumes.Delete(ctx)
+	if err != nil {
+		return err
+	}
+	log.Info("resume reset on startup", "removed", removed)
 	// The posting history persists (it's how reposts are detected); only old rows go.
 	if _, err := history.PurgeOlderThan(ctx, time.Now().Add(-historyRetention)); err != nil {
 		return err
