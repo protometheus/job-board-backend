@@ -199,7 +199,7 @@ When a finished change here alters the API contract with `claude-poc`, start the
 Maintained by the **`token-audit`** agent (`.claude/agents/token-audit.md`). Start it in the background once a **large** change is finished and its PR is open. It measures the session with `claude-poc/.claude/scripts/token_usage.py` and refines these rules. These rules make work cheaper; they never skip tests, reviews or safety checks.
 
 1. **Batch:** make independent tool calls in one response and combine shell steps into one command. Every turn re-reads the whole context: the first audit measured 640 turns averaging about 720k context, roughly 457M cache-read tokens against 1.4M output.
-2. **One feature per session:** start a fresh session, or `/compact`, between unrelated features or PRs. Don't carry one session across many.
+2. **One feature per session:** start a fresh session, or `/compact`, between unrelated features or PRs. Don't carry one session across many. Start it in the repo folder, not `~/Documents/repos`: from the parent folder the `pr-shipper`, `contract-sync` and `token-audit` agent types aren't registered. (The ten-PR session, backend #21-#25 and web #34-#38: 322 turns, context growing from about 140k to 325k per turn with no compaction, 67.5M cache-read tokens; a fresh session per feature would have saved about 25M.)
 3. **Settle ownership before building:**
    - The service's own UI, health and internals go in `claude-poc-backend`.
    - The job search UI and the proxy go in `claude-poc`.
@@ -210,12 +210,12 @@ Maintained by the **`token-audit`** agent (`.claude/agents/token-audit.md`). Sta
    - Tests: summary lines only (`| tail` or `| grep` for pass/fail counts).
    - `git diff --stat` before any full diff.
    - `| head` on anything that might be long.
-7. **Run the full suite once per change.** When `pr-shipper` ships it, leave the run to `pr-shipper`; the main session doesn't run it too (PRs #9 and #10 each ran it twice). On a test failure, rerun only that test file or package, then the full suite once at the end (per Testing defaults).
+7. **Run the full suite once per change.** When `pr-shipper` ships it, leave the run to `pr-shipper`; the main session doesn't run it too (PRs #9 and #10 each ran it twice; the ten-PR session ran tests about 19 times in the main session). On a test failure, rerun only that test file or package, then the full suite once at the end (per Testing defaults).
 8. **Verify UI with headless DOM text checks first.** Take at most one screenshot per visual change.
-9. **Wait for CI with one `gh run watch` per PR.** Don't poll.
-10. **Keep PR bodies, review comments and final reports short:** summary bullets and the test plan, without repeating details.
-11. **Find, don't read:**
+9. **Wait for CI with one `gh run watch` per PR; don't poll. Keep PR bodies, review comments and final reports short:** summary bullets and the test plan, without repeating details.
+10. **Find, don't read:**
     - routes: `grep -n 'HandleFunc' internal/adapter/httpapi/*.go`,
     - a single test: `go test ./internal/<pkg> -run <Test>`,
     - the API table: `grep -n '^| \(GET\|POST\)' README.md`.
-12. **Probe once, with portable tools:** bash is 3.2 and python3 is 3.6 (no `capture_output`, no `declare -A`), so use `curl -sS` plus `jq`. Probe external endpoints in one loop. Read a file before you Write it. Check the port is free (`lsof -i :PORT`) before you start a test server. Start, stop or restart the local services with `npm run services:*` in `claude-poc`; don't hand-roll background servers (`cd dir && cmd &` backgrounds a subshell, so `$!` is the wrong pid: PR #22 needed a second live run). (The batched-boards audit: 161 turns at about 274k context, about 44M cache-read tokens, and several turns lost to probe retries and a failed Write.)
+11. **Probe once, with portable tools:** bash is 3.2, python3 is 3.6 and the shell's default Node is 26 (no `capture_output`, no `declare -A`; put multi-step shell logic in a scratchpad script file, not a compound one-liner; run `nvm use` before `node --test`), so use `curl -sS` plus `jq`. Probe external endpoints in one loop. Read a file before you Write it. Check the port is free (`lsof -i :PORT`) before you start a test server. (The batched-boards audit: 161 turns at about 274k context, about 44M cache-read tokens, and several turns lost to probe retries and a failed Write.)
+12. **Keep the local services current:** start, stop or restart them with `npm run services:*` in `claude-poc`; don't hand-roll background servers (`cd dir && cmd &` backgrounds a subshell, so `$!` is the wrong pid: PR #22 needed a second live run). After merging a PR that adds routes, proxy routes or backend behavior, run `npm run services:restart` before any live check or before the user tests, and tell the user it clears the saved resume. (Two user-reported bugs in the ten-PR session were stale services: a backend built before the filter PRs and a web server started before web PR #35 added its proxy routes.)
