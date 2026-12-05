@@ -52,9 +52,9 @@ func makePDF(t *testing.T, content []byte, compress bool) []byte {
 func TestExtractPDF(t *testing.T) {
 	for _, compress := range []bool{false, true} {
 		doc := makePDF(t, []byte("BT /F1 12 Tf 72 720 Td (Skills: Go, Kubernetes and AWS) Tj ET"), compress)
-		got, err := Extractor{}.Extract("CV.PDF", doc)
-		if err != nil || !strings.Contains(got, "Skills: Go, Kubernetes and AWS") {
-			t.Errorf("compress=%v: %q, %v", compress, got, err)
+		ex, err := Extractor{}.Extract("CV.PDF", doc)
+		if err != nil || !strings.Contains(ex.Text, "Skills: Go, Kubernetes and AWS") || ex.Facts.Format != "pdf" || ex.Facts.Pages != 1 {
+			t.Errorf("compress=%v: %+v, %v", compress, ex, err)
 		}
 	}
 }
@@ -66,10 +66,11 @@ func TestExtractRealPDF(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := Extractor{}.Extract("sample-resume.pdf", doc)
+	ex, err := Extractor{}.Extract("sample-resume.pdf", doc)
 	if err != nil {
 		t.Fatal(err)
 	}
+	got := ex.Text
 	for _, want := range []string{"Senior Backend Engineer", "7 years building backend services.",
 		"Skills: Go, Python, PostgreSQL, Kubernetes, AWS, Docker, gRPC, C++, CI/CD"} {
 		if !strings.Contains(got, want) {

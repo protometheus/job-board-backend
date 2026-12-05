@@ -28,11 +28,11 @@ func (m *memResumes) Delete(context.Context) (bool, error) {
 // extractor's text limit, and rejects ".pdf".
 type textExtractor struct{}
 
-func (textExtractor) Extract(filename string, content []byte) (string, error) {
+func (textExtractor) Extract(filename string, content []byte) (Extraction, error) {
 	if filename == "cv.pdf" {
-		return "", ErrUnsupportedResume
+		return Extraction{}, ErrUnsupportedResume
 	}
-	return string(content[:min(len(content), 4096)]), nil
+	return Extraction{Text: string(content[:min(len(content), 4096)]), Facts: domain.DocFacts{Format: "txt"}}, nil
 }
 
 func newResumeService(store ResumeStore) *ResumeService {
@@ -44,9 +44,13 @@ func TestResumeUploadGetDelete(t *testing.T) {
 	svc := newResumeService(store)
 	ctx := context.Background()
 
-	r, err := svc.Upload(ctx, "cv.txt", []byte("Backend engineer. Backend APIs in Go, Python and PostgreSQL."))
+	r, view, err := svc.Upload(ctx, "cv.txt", []byte("Backend engineer. Backend APIs in Go, Python and PostgreSQL.\nsam@example.com"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if r.Profile.ATS.Format != "txt" || len(r.Profile.ATS.Checks) == 0 || view.Contact["Email"] != "sam@example.com" ||
+		!strings.Contains(view.Text, "Backend APIs") {
+		t.Fatalf("ATS report %+v, view %+v", r.Profile.ATS, view)
 	}
 	if r.Filename != "cv.txt" || !r.UploadedAt.Equal(now) || r.InterpreterVersion != domain.InterpreterVersion ||
 		!r.Profile.HasSkill("Go") || IsStale(r) {
@@ -78,7 +82,7 @@ func TestResumeUploadRejects(t *testing.T) {
 		{"no skills", "cv.txt", []byte("I like gardening."), ErrNoSkillsFound},
 	}
 	for _, c := range cases {
-		if _, err := svc.Upload(ctx, c.file, c.content); !errors.Is(err, c.want) {
+		if _, _, err := svc.Upload(ctx, c.file, c.content); !errors.Is(err, c.want) {
 			t.Errorf("%s: err %v, want %v", c.name, err, c.want)
 		}
 	}
