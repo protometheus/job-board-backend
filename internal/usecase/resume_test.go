@@ -44,7 +44,7 @@ func TestResumeUploadGetDelete(t *testing.T) {
 	svc := newResumeService(store)
 	ctx := context.Background()
 
-	r, view, err := svc.Upload(ctx, "cv.txt", []byte("Backend engineer. Backend APIs in Go, Python and PostgreSQL.\nsam@example.com"))
+	r, view, err := svc.Upload(ctx, "cv.txt", []byte("Backend engineer. Backend APIs in Go, Python and PostgreSQL.\nsam@example.com"), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestResumeUploadRejects(t *testing.T) {
 		{"no skills", "cv.txt", []byte("I like gardening."), ErrNoSkillsFound},
 	}
 	for _, c := range cases {
-		if _, _, err := svc.Upload(ctx, c.file, c.content); !errors.Is(err, c.want) {
+		if _, _, err := svc.Upload(ctx, c.file, c.content, ""); !errors.Is(err, c.want) {
 			t.Errorf("%s: err %v, want %v", c.name, err, c.want)
 		}
 	}
@@ -127,5 +127,21 @@ func TestSearchScoresMatches(t *testing.T) {
 				t.Errorf("%s: score %d, want 100", c.name, j.Match.Score)
 			}
 		}
+	}
+}
+
+func TestResumeUploadWithTargetRole(t *testing.T) {
+	store := &memResumes{}
+	svc := newResumeService(store)
+	r, _, err := svc.Upload(context.Background(), "cv.txt", []byte("Backend engineer: Go, Python and PostgreSQL."), "Senior Go Engineer")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Profile.Target == nil || !r.Profile.Target.Recognized || r.Profile.Target.Title != "Senior Go Engineer" {
+		t.Fatalf("target = %+v", r.Profile.Target)
+	}
+	saved, ok, _ := store.Load(context.Background())
+	if !ok || saved.Profile.Target == nil {
+		t.Fatal("the target report must be saved with the interpretation")
 	}
 }

@@ -128,6 +128,7 @@ type resumeDTO struct {
 	YearsExperience int        `json:"yearsExperience"`
 	Seniority       string     `json:"seniority"`
 	ATS             atsDTO     `json:"ats"`
+	Target          *targetDTO `json:"target"`     // null when no job title was given
 	ParsedText      *string    `json:"parsedText"` // only in the upload response; null afterwards
 }
 
@@ -138,7 +139,7 @@ func presentResume(r usecase.StoredResume, view *domain.ATSView) resumeDTO {
 	}
 	return resumeDTO{Filename: r.Filename, UploadedAt: isoTime(r.UploadedAt), Stale: usecase.IsStale(r), Skills: skills,
 		Categories: domain.SkillCategories, Roles: nonNil(r.Profile.Roles), YearsExperience: r.Profile.YearsExperience,
-		Seniority: r.Profile.Seniority, ATS: presentATS(r.Profile.ATS, view), ParsedText: parsedText(view)}
+		Seniority: r.Profile.Seniority, ATS: presentATS(r.Profile.ATS, view), Target: presentTarget(r.Profile.Target), ParsedText: parsedText(view)}
 }
 
 func parsedText(view *domain.ATSView) *string {

@@ -50,10 +50,11 @@ func NewResumeService(d ResumeDeps) *ResumeService {
 }
 
 // Upload interprets a resume file and saves the interpretation (skills and
-// the ATS report), replacing any earlier one. It also returns the ATS view,
+// the ATS report, plus the fit for targetRole when it isn't empty), replacing
+// any earlier one. It also returns the ATS view,
 // the parsed text and contact values, which is never saved. Nothing is saved
 // when no skills are recognized.
-func (s *ResumeService) Upload(ctx context.Context, filename string, content []byte) (StoredResume, domain.ATSView, error) {
+func (s *ResumeService) Upload(ctx context.Context, filename string, content []byte, targetRole string) (StoredResume, domain.ATSView, error) {
 	if len(content) > MaxResumeBytes {
 		return StoredResume{}, domain.ATSView{}, fmt.Errorf("resume is %d bytes: %w", len(content), ErrResumeTooLarge)
 	}
@@ -70,6 +71,10 @@ func (s *ResumeService) Upload(ctx context.Context, filename string, content []b
 	}
 	report, view := domain.AnalyzeATS(ex.Text, ex.Facts, len(profile.Skills))
 	profile.ATS = report
+	if targetRole != "" {
+		fit := domain.AnalyzeTarget(targetRole, ex.Text, profile)
+		profile.Target = &fit
+	}
 	r := StoredResume{Filename: filename, UploadedAt: s.now(), InterpreterVersion: domain.InterpreterVersion, Profile: profile}
 	if err := s.store.Save(ctx, r); err != nil {
 		return StoredResume{}, domain.ATSView{}, fmt.Errorf("saving resume: %w", err)

@@ -9,6 +9,7 @@ import (
 	"mime"
 	"net/http"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/protometheus/claude-poc-backend/internal/domain"
@@ -17,7 +18,7 @@ import (
 
 // ResumeManager is what the HTTP layer needs from the resume use case.
 type ResumeManager interface {
-	Upload(ctx context.Context, filename string, content []byte) (usecase.StoredResume, domain.ATSView, error)
+	Upload(ctx context.Context, filename string, content []byte, targetRole string) (usecase.StoredResume, domain.ATSView, error)
 	Get(ctx context.Context) (usecase.StoredResume, bool, error)
 	Delete(ctx context.Context) (bool, error)
 }
@@ -71,9 +72,23 @@ func (h *handler) getResume(w http.ResponseWriter, r *http.Request) {
 type uploadRequest struct {
 	Filename      string `json:"filename"`
 	ContentBase64 string `json:"contentBase64"`
+	TargetRole    string `json:"targetRole"` // optional job title to compare the resume with
 }
 
-// uploadResume: PUT /api/resume with JSON {filename, contentBase64}.
+// validTargetRole accepts an empty or short, printable job title.
+func validTargetRole(s string) bool {
+	if !utf8.ValidString(s) || utf8.RuneCountInString(s) > domain.MaxTargetTitleRunes {
+		return false
+	}
+	for _, r := range s {
+		if unicode.IsControl(r) {
+			return false
+		}
+	}
+	return true
+}
+
+// uploadResume: PUT /api/resume with JSON {filename, contentBase64, targetRole?}.
 func (h *handler) uploadResume(w http.ResponseWriter, r *http.Request) {
 	body, ok := readJSONBody(w, r, maxResumeBodyBytes)
 	if !ok {
@@ -89,12 +104,17 @@ func (h *handler) uploadResume(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "filename must be 1–200 characters")
 		return
 	}
+	target := strings.TrimSpace(req.TargetRole)
+	if !validTargetRole(target) {
+		writeError(w, http.StatusBadRequest, "targetRole must be a job title of at most 100 characters")
+		return
+	}
 	content, err := base64.StdEncoding.DecodeString(req.ContentBase64)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "contentBase64 must be base64")
 		return
 	}
-	saved, view, err := h.resumes.Upload(r.Context(), name, content)
+	saved, view, err := h.resumes.Upload(r.Context(), name, content, target)
 	if err != nil {
 		h.failResume(w, err)
 		return
