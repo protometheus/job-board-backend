@@ -137,6 +137,7 @@ These are the user's settings for this project. Change them only when the user a
 
 - **Invoke the `review-pr` skill (`.claude/skills/review-pr/`) on every change, once it's finished.** Run it after the last edit and before committing, opening a PR, or reporting the work as done.
 - **Order:** edits → `run-tests` if large → `review-pr` → commit / PR → merge. For requested changes, `pr-shipper` runs every step after the edits (see **Shipping changes**).
+- **Every PR is also reviewed in CI.** `.github/workflows/claude-review.yml` runs `review-pr` when a PR is opened, reopened or marked ready for review (or by hand from the Actions tab), in report-only mode: it posts the summary comment and the inline highlights, and never edits, pushes, approves or merges. It needs the repo secret `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`); without it the job skips with a notice.
 - **If a PR exists,** the review is posted on it as one comment (marker `<!-- claude-review -->`), which later reviews update in place.
 - **The review itself never merges.** Merging happens through `pr-shipper` for changes the user requested (a standing instruction), or when the user asks.
 
@@ -188,7 +189,7 @@ When a finished change here alters the API contract with `claude-poc`, start the
 9. **Server hardening.**
    - Keep the `http.Server` read, write and idle timeouts, and graceful shutdown on SIGINT/SIGTERM.
    - Don't use `http.ListenAndServe` without timeouts.
-10. **CI least privilege.** The workflow defaults to `contents: read`, and only the comment job gets `pull-requests: write` (fork PRs are skipped). Never add secrets, and never use `pull_request_target`.
+10. **CI least privilege.** The workflow defaults to `contents: read`, and only the comment job gets `pull-requests: write` (fork PRs are skipped). Never add secrets, and never use `pull_request_target`. **The one exception** is `claude-review.yml`: it reads the `CLAUDE_CODE_OAUTH_TOKEN` secret, gets `pull-requests: write`, runs on `pull_request` only (never `pull_request_target`), skips fork PRs, limits Claude to read-only tools plus `gh` commenting, and pins `anthropics/claude-code-action` by commit.
 
 ## Token efficiency
 

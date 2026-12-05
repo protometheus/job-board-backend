@@ -79,4 +79,4 @@ See [CLAUDE.md](./CLAUDE.md) for the rules.
 gofmt -l . && go vet ./... && go test -race ./...
 ```
 
-The tests are hermetic: no network calls, in-memory fakes and `:memory:` SQLite. CI runs the same checks on every PR (including drafts) and on merges to `main`, and posts a summary comment on the PR.
+The tests are hermetic: no network calls, in-memory fakes and `:memory:` SQLite. CI runs the same checks on every PR (including drafts) and on merges to `main`, and posts a summary comment on the PR. `.github/workflows/claude-review.yml` also reviews every new PR with Claude (needs the `CLAUDE_CODE_OAUTH_TOKEN` repo secret).

@@ -1,0 +1,71 @@
+name: Claude review
+
+# Runs the repo's review-pr skill (.claude/skills/review-pr) on every PR that
+# is opened, reopened or marked ready for review: it posts the summary review
+# comment and inline highlights of the key parts. Report-only: it never edits,
+# pushes, approves or merges. Run it by hand for any PR from the Actions tab.
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number to review
+        required: true
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: Claude review
+    # Same-repo PRs only: never run with secrets on code from a fork.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+    steps:
+      - name: Check for the Claude token
+        id: token
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::CLAUDE_CODE_OAUTH_TOKEN is not set, so the review is skipped. See CLAUDE.md (Reviews)."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.present == 'true'
+        with:
+          fetch-depth: 0
+
+      - name: Review the PR
+        if: steps.token.outputs.present == 'true'
+        # anthropics/claude-code-action v1.0.281, pinned by commit.
+        uses: anthropics/claude-code-action@e5812cd75691ca7bbfc57c0ecf4441db3a1ab7dd
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            Repository: ${{ github.repository }}. Pull request: #${{ env.PR_NUMBER }}.
+
+            Run the review-pr skill on PR #${{ env.PR_NUMBER }} (as `/review-pr ${{ env.PR_NUMBER }}`), in CI report-only mode:
+            - Don't edit, commit or push anything. Step 4 (Act) doesn't apply: report must-fix findings instead of fixing them.
+            - Don't run the test suite or the run-tests skill; the Tests workflow runs on this PR. Under "Checks run", write "tests: run by the Tests workflow".
+            - Use the directory in $RUNNER_TEMP as <scratchpad>.
+            - Post the summary comment (step 5) and the inline highlights (step 6) exactly as the skill describes, then stop.
+          claude_args: >-
+            --allowedTools "Skill,Read,Glob,Grep,Write,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh api:*),Bash(git fetch:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git ls-files:*)"
