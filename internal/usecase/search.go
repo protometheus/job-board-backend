@@ -19,8 +19,9 @@ const (
 	maxRoundsPerRequest = 3
 )
 
-// SortKeys are the accepted sort orders; "relevance" keeps the ranked order.
-var SortKeys = []string{"relevance", "newest", "title", "company"}
+// SortKeys are the accepted sort orders; "relevance" keeps the ranked order,
+// "match" puts the best resume matches first (relevance order without a resume).
+var SortKeys = []string{"relevance", "newest", "title", "company", "match"}
 
 // ErrNoValidSources means none of the requested boards exist.
 var ErrNoValidSources = errors.New("no valid sources selected")
@@ -148,12 +149,13 @@ func (s *BoardSearch) Search(ctx context.Context, p SearchParams) (SearchPage, e
 		sortKey = "relevance"
 	}
 	want := max(1, p.Page) * s.pageSize
+	profile := s.resumeProfile(ctx)
 
-	v := s.visible(result, maxDays, sortKey)
+	v := s.visible(result, maxDays, sortKey, profile)
 	grew := false
 	for round := 0; len(v.jobs) < want && len(result.Cursors) > 0 && round < maxRoundsPerRequest; round++ {
 		s.loadMore(ctx, &result, p.Keywords, p.Location)
-		v, grew = s.visible(result, maxDays, sortKey), true
+		v, grew = s.visible(result, maxDays, sortKey, profile), true
 	}
 	if grew {
 		s.saveResult(ctx, key, result)
@@ -165,7 +167,9 @@ func (s *BoardSearch) Search(ctx context.Context, p SearchParams) (SearchPage, e
 	page := min(max(1, p.Page), pages)
 	start := min((page-1)*s.pageSize, len(v.jobs))
 	end := min(start+s.pageSize, len(v.jobs))
-	s.scoreMatches(ctx, v.jobs[start:end])
+	if sortKey != "match" {
+		scoreMatches(v.jobs[start:end], profile)
+	}
 	return SearchPage{Jobs: v.jobs[start:end], Total: len(v.jobs), Page: page, PageSize: s.pageSize,
 		HasMore: end < len(v.jobs) || len(result.Cursors) > 0, Sort: sortKey, MaxAge: maxAgeKey,
 		NearMaxCount: v.nearMax, Sources: v.sources, Cached: fromCache, SearchedAt: result.SearchedAt}, nil

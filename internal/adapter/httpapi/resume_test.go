@@ -45,6 +45,18 @@ func (f *fakeResumes) Get(context.Context) (usecase.StoredResume, bool, error) {
 	return *f.saved, true, nil
 }
 
+func (f *fakeResumes) Retarget(_ context.Context, title string) (usecase.StoredResume, bool, error) {
+	f.gotTarget = title
+	if f.saved == nil {
+		return usecase.StoredResume{}, false, nil
+	}
+	f.saved.Profile.Target = nil
+	if title != "" {
+		f.saved.Profile.Target = &domain.TargetReport{Title: title}
+	}
+	return *f.saved, true, nil
+}
+
 func (f *fakeResumes) Delete(context.Context) (bool, error) {
 	was := f.saved != nil
 	f.saved = nil
@@ -227,5 +239,45 @@ func TestPresentTarget(t *testing.T) {
 		Suggestions:  []domain.TargetSuggestion{{Priority: domain.PriorityLow, Title: "Strong match", Detail: "x"}}})
 	if d.Score != 70 || d.Roles == nil || d.Requirements[0].Options == nil || d.Suggestions[0].Priority != "low" {
 		t.Fatalf("%+v", d)
+	}
+}
+
+func TestResumeRetarget(t *testing.T) {
+	f := &fakeResumes{}
+	srv := NewHandler(Deps{Search: &fakeSearch{}, Resumes: f, AllowedHosts: []string{host}, AllowedOrigins: []string{appOrigin}})
+	call := func(body string, headers map[string]string) (int, string) {
+		if headers == nil {
+			headers = map[string]string{"Content-Type": "application/json", "Origin": appOrigin}
+		}
+		rec := do(srv, "PUT", "/api/resume/target", headers, body)
+		return rec.Code, rec.Body.String()
+	}
+	if code, _ := call(`{"targetRole":"Go Engineer"}`, nil); code != 404 {
+		t.Fatalf("no resume: code %d, want 404", code)
+	}
+	newResumeServer(f)("PUT", uploadBody("cv.txt", []byte("Go!")), nil)
+	code, resp := call(`{"targetRole":"  Senior Go Engineer "}`, nil)
+	if code != 200 || f.gotTarget != "Senior Go Engineer" || !strings.Contains(resp, `"title":"Senior Go Engineer"`) ||
+		!strings.Contains(resp, `"parsedText":null`) {
+		t.Fatalf("code %d, target %q, body %s", code, f.gotTarget, resp)
+	}
+	if code, resp := call(`{"targetRole":""}`, nil); code != 200 || !strings.Contains(resp, `"target":null`) {
+		t.Errorf("clearing: code %d, body %s", code, resp)
+	}
+	for _, c := range []struct {
+		body    string
+		headers map[string]string
+		want    int
+	}{
+		{`{"targetRole":"Go\nEngineer"}`, nil, 400},
+		{`{"targetRole":"` + strings.Repeat("x", 101) + `"}`, nil, 400},
+		{`not json`, nil, 400},
+		{`{"targetRole":"Go"}`, map[string]string{"Content-Type": "text/plain", "Origin": appOrigin}, 415},
+		{`{"targetRole":"Go"}`, map[string]string{"Content-Type": "application/json", "Origin": "http://evil.example"}, 403},
+		{`{"targetRole":"` + strings.Repeat("x", 20000) + `"}`, nil, 413},
+	} {
+		if code, _ := call(c.body, c.headers); code != c.want {
+			t.Errorf("%.40s: code %d, want %d", c.body, code, c.want)
+		}
 	}
 }

@@ -145,3 +145,54 @@ func TestResumeUploadWithTargetRole(t *testing.T) {
 		t.Fatal("the target report must be saved with the interpretation")
 	}
 }
+
+func TestResumeRetarget(t *testing.T) {
+	store := &memResumes{}
+	svc := newResumeService(store)
+	ctx := context.Background()
+	if _, ok, err := svc.Retarget(ctx, "Go Engineer"); ok || err != nil {
+		t.Fatalf("no resume: ok %v, err %v", ok, err)
+	}
+	text := []byte("Backend engineer. Built backend APIs in Go, Python and PostgreSQL.")
+	if _, _, err := svc.Upload(ctx, "cv.txt", text, "Frontend Engineer"); err != nil {
+		t.Fatal(err)
+	}
+	r, ok, err := svc.Retarget(ctx, "Senior Backend Engineer")
+	if err != nil || !ok || r.Profile.Target == nil || r.Profile.Target.Title != "Senior Backend Engineer" {
+		t.Fatalf("retarget = %+v, %v, %v", r.Profile.Target, ok, err)
+	}
+	// The same fit as uploading with that title: the saved profile holds all it needs.
+	fresh, _, _ := newResumeService(&memResumes{}).Upload(ctx, "cv.txt", text, "Senior Backend Engineer")
+	if r.Profile.Target.Score != fresh.Profile.Target.Score {
+		t.Errorf("retarget score %d, upload score %d", r.Profile.Target.Score, fresh.Profile.Target.Score)
+	}
+	if saved, _, _ := store.Load(ctx); saved.Profile.Target.Title != "Senior Backend Engineer" || saved.Filename != "cv.txt" {
+		t.Errorf("saved %+v", saved)
+	}
+	if r, _, _ := svc.Retarget(ctx, ""); r.Profile.Target != nil {
+		t.Error("an empty title clears the target")
+	}
+}
+
+func TestSearchSortsByMatch(t *testing.T) {
+	filler := strings.Repeat(" Build and run services.", 4)
+	src := &fakeSource{id: "a", jobs: []domain.Job{
+		mkJob("a", 1, func(j *domain.Job) { j.Title = "Software Engineer"; j.Description = "Generalist role." + filler }),
+		mkJob("a", 2, func(j *domain.Job) { j.Title = "Java Engineer"; j.Description = "Java, Spring and Kafka." + filler }),
+		mkJob("a", 3, func(j *domain.Job) { j.Title = "Go Engineer"; j.Description = "Go, Kubernetes and AWS." + filler }),
+	}}
+	profile := domain.ResumeProfile{Skills: []domain.SkillHit{{Name: "Go"}, {Name: "Kubernetes"}, {Name: "AWS"}}}
+	s := NewBoardSearch(BoardSearchDeps{Sources: []JobSource{src}, Cache: newMemCache(),
+		Resumes: &memResumes{r: StoredResume{Profile: profile}, ok: true}, Now: func() time.Time { return now }, PageSize: 25})
+	page, err := s.Search(context.Background(), SearchParams{Sources: []string{"a"}, Sort: "match"})
+	if err != nil || page.Sort != "match" || len(page.Jobs) != 3 {
+		t.Fatalf("%v, sort %q, %d jobs", err, page.Sort, len(page.Jobs))
+	}
+	var titles []string
+	for _, j := range page.Jobs {
+		titles = append(titles, j.Title)
+	}
+	if want := "Go Engineer,Java Engineer,Software Engineer"; strings.Join(titles, ",") != want {
+		t.Errorf("order %v, want %s (unscored last)", titles, want)
+	}
+}

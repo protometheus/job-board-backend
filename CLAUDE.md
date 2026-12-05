@@ -51,7 +51,7 @@ internal/config         environment → validated Config
    - Resume interpretation: `domain/resume.go` (bump `InterpreterVersion` when it or the catalog changes)
    - Resume-to-job match score: `domain/match.go`
    - ATS readability report: `domain/ats.go` (checks and score), parsed by `domain/atsparse.go`, layout checks in `domain/atslayout.go`
-   - Target-role fit (resume vs a job title): `domain/targetfit.go`, with role profiles in `domain/roleprofiles.go` and advice in `domain/targetadvice.go`
+   - Target-role fit (resume vs a job title): `domain/targetfit.go`, reading the saved role wording from `domain/wording.go`, with role profiles in `domain/roleprofiles.go` and advice in `domain/targetadvice.go`
 
    Never re-implement or "tweak" a policy in an adapter or handler.
 3. **Use cases orchestrate; they don't do I/O.** `usecase.BoardSearch` fetches through the `JobSource` port, caches through `Cache`, records through `PostingHistory`, and reads time through `Clock`. All of these are interfaces declared in `usecase/ports.go`, by the consumer.
@@ -93,10 +93,10 @@ internal/config         environment → validated Config
     - Bump `searchCacheVersion` when cached filtering, ranking or the stored shape changes.
     - The cache is cleared on every start and by `POST /api/cache/clear`.
     - The posting history is separate: it persists across restarts and Refresh, and keeps 180 days.
-    - Resume match scores are computed per returned page, after the cache, so uploading a resume never refetches.
+    - Resume match scores are computed per returned page, after the cache, so uploading a resume never refetches. The `match` sort scores each segment before sorting it, since it needs every score.
 15. **Minimal dependencies.** Prefer the standard library (`net/http`, `encoding/json`, `encoding/xml`, `log/slog`, `database/sql`). The only third-party modules are `modernc.org/sqlite`, a pure-Go driver chosen to avoid cgo, and `github.com/ledongthuc/pdf` (BSD-3, pure Go, no dependencies) for PDF resume text: PDF fonts, encodings and object streams are too involved to parse reliably by hand. Justify any new module in its PR, pin an exact version at least two weeks old, and run `go mod tidy`.
 16. **Resumes are personal data.**
-    - Store only the interpretation (`resume` table, one row), including the ATS report's findings; never the file, its text or contact values, and never log resume content. The parsed text and contact values (`domain.ATSView`) go out once, in the `PUT /api/resume` response.
+    - Store only the interpretation (`resume` table, one row), including the ATS report's findings and the role wording (`domain/wording.go`: role families named and short job-title phrases, so `PUT /api/resume/target` can rescore without the text); never the file, its text or contact values, and never log resume content. The parsed text and contact values (`domain.ATSView`) go out once, in the `PUT /api/resume` response.
     - The saved resume is deleted on every start, like the cache (`cmd/jobboard/main.go`); `POST /api/cache/clear` leaves it alone.
     - Extraction (`adapter/resumetext`) caps unpacked sizes: `.docx` with the standard library; `.pdf` through `ledongthuc/pdf`, at most 30 pages, each page's decoded content measured through a capped reader first, panics recovered.
     - Resume data never leaves the machine: no outbound requests with it.

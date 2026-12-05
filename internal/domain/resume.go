@@ -10,7 +10,7 @@ import (
 
 // InterpreterVersion identifies the rules below. Bump it when the catalog or
 // the interpretation changes, so stored profiles can be flagged as stale.
-const InterpreterVersion = 2
+const InterpreterVersion = 3
 
 // ResumeProfile is the interpretation of a resume. It holds no resume text.
 type ResumeProfile struct {
@@ -18,6 +18,7 @@ type ResumeProfile struct {
 	Roles           []string      `json:"roles"`            // role families, e.g. "Backend"
 	YearsExperience int           `json:"yearsExperience"`  // largest "N years" claim; 0 when none
 	Seniority       string        `json:"seniority"`        // "Junior", "Mid", "Senior", "Staff+" or ""
+	Wording         RoleWording   `json:"wording"`          // how it names roles, for the target fit
 	ATS             ATSReport     `json:"ats"`              // set by the use case from AnalyzeATS
 	Target          *TargetReport `json:"target,omitempty"` // fit for the job title given at upload, if any
 }
@@ -103,6 +104,7 @@ func InterpretResume(text string) ResumeProfile {
 		}
 	}
 	p.Seniority = seniorityOf(text, p.YearsExperience)
+	p.Wording = wordingOf(text)
 	return p
 }
 
