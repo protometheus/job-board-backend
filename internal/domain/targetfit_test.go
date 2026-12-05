@@ -119,6 +119,18 @@ func TestAnalyzeTargetUnrecognized(t *testing.T) {
 	}
 }
 
+func TestGenericWordingNeedsTheTitle(t *testing.T) {
+	if wordingMet("Senior Software Engineer", []string{RoleGeneric}, "Engineer who builds software in Go.") {
+		t.Error("scattered words must not count as the title")
+	}
+	if !wordingMet("Senior Software Engineer II", []string{RoleGeneric}, "SOFTWARE ENGINEER at Acme, 2019 - 2024") {
+		t.Error("the title without level words should count")
+	}
+	if titleSeniority("Associate Architect") == "Junior" {
+		t.Error("associate is not a junior marker")
+	}
+}
+
 func TestStaffAdviceWording(t *testing.T) {
 	if s := seniorityAdvice("Staff+", ResumeProfile{YearsExperience: 7}); s.Title != "Show Staff-level experience" || !strings.Contains(s.Detail, "8+ years") {
 		t.Fatalf("%+v", s)

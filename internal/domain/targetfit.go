@@ -62,6 +62,7 @@ var (
 	staffInTitle   = regexp.MustCompile(`(?i)\b(?:staff|principal|distinguished)\b`)
 	seniorInTitle  = regexp.MustCompile(`(?i)\b(?:senior|sr\.?|lead)\b`)
 	juniorInTitle  = regexp.MustCompile(`(?i)\b(?:junior|jr\.?|intern|entry[- ]level|graduate)\b`)
+	levelWords     = regexp.MustCompile(`(?i)\b(?:staff|principal|distinguished|senior|sr\.?|lead|junior|jr\.?|intern|entry[- ]level|graduate|mid|mid-level|intermediate|i{1,3}|iv|[1-4])\b`)
 	midInTitle     = regexp.MustCompile(`(?i)\b(?:mid|mid-level|intermediate)\b|\b(?:ii|2)$`)
 	seniorityRank  = map[string]int{"Junior": 1, "Mid": 2, "Senior": 3, "Staff+": 4}
 	seniorityYears = map[string]int{"Junior": 0, "Mid": 2, "Senior": 5, "Staff+": 8}
@@ -125,7 +126,7 @@ func requirements(r TargetReport, titleSkills []SkillHit, text string, p ResumeP
 	if r.Seniority != "" {
 		out = append(out, seniorityRequirement(r.Seniority, p))
 	}
-	out = append(out, TargetRequirement{Label: "Role named in resume", Kind: ReqWording, Met: wordingMet(r.Roles, text),
+	out = append(out, TargetRequirement{Label: "Role named in resume", Kind: ReqWording, Met: wordingMet(r.Title, r.Roles, text),
 		Have: []string{}, Options: []string{}})
 	commons := 0
 	for _, role := range r.Roles {
@@ -169,12 +170,16 @@ func seniorityRequirement(level string, p ResumeProfile) TargetRequirement {
 	return tr
 }
 
-// wordingMet reports whether the resume names the role the way postings do.
-func wordingMet(roles []string, text string) bool {
+// wordingMet reports whether the resume names the role the way postings do:
+// a family's phrase ("frontend"), or for a general title the title itself
+// without level words ("Software Engineer"), since words like "engineer"
+// appear in nearly every resume.
+func wordingMet(title string, roles []string, text string) bool {
 	t := newTextIndex(text)
 	for _, role := range roles {
 		if role == RoleGeneric {
-			if genericTitle.MatchString(text) {
+			core := strings.Join(strings.Fields(levelWords.ReplaceAllString(title, " ")), " ")
+			if core != "" && strings.Contains(strings.ToLower(text), strings.ToLower(core)) {
 				return true
 			}
 			continue
