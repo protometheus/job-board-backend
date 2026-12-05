@@ -17,6 +17,7 @@ var (
 	ErrUnreadableResume  = errors.New("resume file could not be read")
 	ErrNoSkillsFound     = errors.New("no skills recognized in the resume")
 	ErrResumeTooLarge    = errors.New("resume file is too large")
+	ErrUnknownSkill      = errors.New("unknown skill")
 )
 
 // MaxResumeBytes caps an uploaded resume file.
@@ -96,6 +97,29 @@ func (s *ResumeService) Retarget(ctx context.Context, title string) (StoredResum
 		fit := domain.AnalyzeTarget(title, r.Profile)
 		r.Profile.Target = &fit
 	}
+	if err := s.store.Save(ctx, r); err != nil {
+		return StoredResume{}, false, fmt.Errorf("saving resume: %w", err)
+	}
+	return r, true, nil
+}
+
+// EditSkills corrects the saved resume's skills (catalog names only), then
+// rescores its target fit, if any, so it reflects the change. ok is false
+// when no resume is saved.
+func (s *ResumeService) EditSkills(ctx context.Context, add, remove []string) (StoredResume, bool, error) {
+	r, ok, err := s.store.Load(ctx)
+	if err != nil || !ok {
+		return StoredResume{}, false, err
+	}
+	p, bad, valid := r.Profile.EditSkills(add, remove)
+	if !valid {
+		return StoredResume{}, true, fmt.Errorf("%q: %w", bad, ErrUnknownSkill)
+	}
+	if p.Target != nil {
+		fit := domain.AnalyzeTarget(p.Target.Title, p)
+		p.Target = &fit
+	}
+	r.Profile = p
 	if err := s.store.Save(ctx, r); err != nil {
 		return StoredResume{}, false, fmt.Errorf("saving resume: %w", err)
 	}

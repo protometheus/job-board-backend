@@ -47,8 +47,9 @@ internal/config         environment → validated Config
    - Repost identity and clustering: `domain/reposts.go`
    - Remote-friendly and location narrowing: `domain/remote.go`
    - Age window: `domain/age.go`
+   - Result filters (fully remote, salary listed, level, excluded companies): `domain/filters.go`
    - Skill catalog (shared by resumes and jobs): `domain/skills.go`, matched by `domain/skillmatch.go`
-   - Resume interpretation: `domain/resume.go` (bump `InterpreterVersion` when it or the catalog changes)
+   - Resume interpretation: `domain/resume.go` (bump `InterpreterVersion` when it or the catalog changes); user corrections to its skills: `domain/skilledit.go`
    - Resume-to-job match score: `domain/match.go`
    - ATS readability report: `domain/ats.go` (checks and score), parsed by `domain/atsparse.go`, layout checks in `domain/atslayout.go`
    - Target-role fit (resume vs a job title): `domain/targetfit.go`, reading the saved role wording from `domain/wording.go`, with role profiles in `domain/roleprofiles.go` and advice in `domain/targetadvice.go`
@@ -87,7 +88,7 @@ internal/config         environment → validated Config
     - **Batches:** a board that pages or has several feeds reads one per batch (`paged`, `indexed`). A single-response board uses `single`. Never read every page in one batch.
 14. **Batches, cache, then shape.**
     - A search is built incrementally (`usecase/batches.go`). The first request reads one batch per board; a page past the loaded jobs reads the next batch only from boards with more, at most `maxRoundsPerRequest` rounds per request.
-    - The search state (loaded segments and board cursors) is cached. The age filter, sort and page are applied after the cache, so they never refetch.
+    - The search state (loaded segments and board cursors) is cached. The age window, result filters, sort and page are applied after the cache, so they never refetch.
     - Each round of batches is one segment, sorted only within itself, so jobs already shown never move. Requests for the same search are serialized (`keyedLocks`).
     - No total cap on jobs or boards.
     - Bump `searchCacheVersion` when cached filtering, ranking or the stored shape changes.

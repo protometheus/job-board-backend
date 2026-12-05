@@ -21,6 +21,7 @@ type ResumeManager interface {
 	Upload(ctx context.Context, filename string, content []byte, targetRole string) (usecase.StoredResume, domain.ATSView, error)
 	Get(ctx context.Context) (usecase.StoredResume, bool, error)
 	Retarget(ctx context.Context, title string) (usecase.StoredResume, bool, error)
+	EditSkills(ctx context.Context, add, remove []string) (usecase.StoredResume, bool, error)
 	Delete(ctx context.Context) (bool, error)
 }
 
@@ -35,6 +36,7 @@ func registerResumeRoutes(mux *http.ServeMux, h *handler) {
 	mux.HandleFunc("GET /api/resume", h.getResume)
 	mux.HandleFunc("PUT /api/resume", h.uploadResume)
 	mux.HandleFunc("PUT /api/resume/target", h.retargetResume)
+	registerSkillRoutes(mux, h)
 	mux.HandleFunc("DELETE /api/resume", h.deleteResume)
 }
 

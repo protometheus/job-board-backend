@@ -196,3 +196,71 @@ func TestSearchSortsByMatch(t *testing.T) {
 		t.Errorf("order %v, want %s (unscored last)", titles, want)
 	}
 }
+
+func TestResumeEditSkills(t *testing.T) {
+	store := &memResumes{}
+	svc := newResumeService(store)
+	ctx := context.Background()
+	if _, ok, err := svc.EditSkills(ctx, []string{"Go"}, nil); ok || err != nil {
+		t.Fatalf("no resume: ok %v, err %v", ok, err)
+	}
+	if _, _, err := svc.Upload(ctx, "cv.txt", []byte("Backend engineer. Backend APIs in Go and Java."), "Backend Engineer"); err != nil {
+		t.Fatal(err)
+	}
+	before, _, _ := store.Load(ctx)
+	r, ok, err := svc.EditSkills(ctx, []string{"PostgreSQL", "Docker"}, []string{"Java"})
+	if err != nil || !ok || !r.Profile.HasSkill("PostgreSQL") || r.Profile.HasSkill("Java") {
+		t.Fatalf("edit = %+v, %v, %v", r.Profile.Skills, ok, err)
+	}
+	if r.Profile.Target == nil || r.Profile.Target.Score <= before.Profile.Target.Score {
+		t.Errorf("the target fit should be rescored upward: %d → %+v", before.Profile.Target.Score, r.Profile.Target)
+	}
+	if _, _, err := svc.EditSkills(ctx, []string{"Juggling"}, nil); !errors.Is(err, ErrUnknownSkill) {
+		t.Errorf("unknown skill: %v", err)
+	}
+	if saved, _, _ := store.Load(ctx); saved.Profile.HasSkill("Juggling") || !saved.Profile.HasSkill("Docker") {
+		t.Error("a rejected edit must change nothing")
+	}
+}
+
+func TestSearchFilters(t *testing.T) {
+	filler := strings.Repeat(" Build and run services.", 4)
+	src := &fakeSource{id: "a", jobs: []domain.Job{
+		mkJob("a", 1, func(j *domain.Job) {
+			j.Title = "Senior Go Engineer"
+			j.Company = "Acme"
+			j.Salary = "$150k"
+			j.Description = "Go." + filler
+		}),
+		mkJob("a", 2, func(j *domain.Job) {
+			j.Title = "Software Engineer"
+			j.Company = "Globex"
+			j.WorkplaceType = "Hybrid"
+			j.Description = "Java." + filler
+		}),
+	}}
+	s := NewBoardSearch(BoardSearchDeps{Sources: []JobSource{src}, Cache: newMemCache(), Now: func() time.Time { return now }, PageSize: 25})
+	count := func(p SearchParams) int {
+		p.Sources = []string{"a"}
+		page, err := s.Search(context.Background(), p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return page.Total
+	}
+	for name, c := range map[string]struct {
+		p    SearchParams
+		want int
+	}{
+		"none":         {SearchParams{}, 2},
+		"remote":       {SearchParams{FullyRemote: true}, 1},
+		"salary":       {SearchParams{SalaryListed: true}, 1},
+		"level":        {SearchParams{Levels: []string{"mid", "bogus"}}, 1},
+		"exclude":      {SearchParams{ExcludeCompanies: []string{"acme", "globex"}}, 0},
+		"senior+staff": {SearchParams{Levels: []string{"senior", "staff"}}, 1},
+	} {
+		if got := count(c.p); got != c.want {
+			t.Errorf("%s: %d jobs, want %d", name, got, c.want)
+		}
+	}
+}

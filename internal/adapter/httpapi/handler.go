@@ -75,6 +75,7 @@ func (h *handler) listBoards(w http.ResponseWriter, _ *http.Request) {
 var pagePattern = regexp.MustCompile(`^[1-9][0-9]{0,3}$`)
 
 // searchBoards: GET /api/boards/search?q=&location=&sources=a,b&sort=relevance&page=1&maxAge=30
+// plus the optional filters in parseFilters.
 func (h *handler) searchBoards(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	keywords, ok1 := single(q, "q", "", 100)
@@ -116,9 +117,13 @@ func (h *handler) searchBoards(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page, _ := strconv.Atoi(pageText)
+	params := usecase.SearchParams{Keywords: keywords, Location: location, Sources: sources, Sort: sortKey, Page: page, MaxAge: maxAge}
+	if msg := parseFilters(q, &params); msg != "" {
+		writeError(w, http.StatusBadRequest, msg)
+		return
+	}
 
-	result, err := h.search.Search(r.Context(), usecase.SearchParams{Keywords: keywords, Location: location,
-		Sources: sources, Sort: sortKey, Page: page, MaxAge: maxAge})
+	result, err := h.search.Search(r.Context(), params)
 	if err != nil {
 		h.fail(w, err)
 		return

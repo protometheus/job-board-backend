@@ -6,12 +6,12 @@ import (
 )
 
 func TestWordingOfKeepsOnlyRoleSignals(t *testing.T) {
-	w := wordingOf("Sam Lee\nSenior Software Engineer, Acme\nBuilt frontend apps. Then SENIOR SOFTWARE ENGINEER again.")
+	w := wordingOf("Sam Lee\nSenior Software Engineer, Acme\nBuilt frontend apps. Again: SENIOR SOFTWARE ENGINEER.")
 	if !reflect.DeepEqual(w.Families, []string{RoleFrontend}) {
 		t.Errorf("families %v", w.Families)
 	}
 	if !reflect.DeepEqual(w.Titles, []string{"senior software engineer"}) {
-		t.Errorf("titles %v (deduplicated, lowercased, at most two words before)", w.Titles)
+		t.Errorf("titles %v (deduplicated, lowercased, stopped at punctuation)", w.Titles)
 	}
 	if w := wordingOf("Gardening and hiking."); w.Families != nil || len(w.Titles) != 0 {
 		t.Errorf("no roles: %+v", w)
@@ -33,5 +33,12 @@ func TestInterpretResumeSavesWordingForRetargeting(t *testing.T) {
 		if req.Kind == ReqWording && !req.Met {
 			t.Errorf("wording should be met from the saved profile: %+v", req)
 		}
+	}
+}
+
+func TestWordingLongGenericTitle(t *testing.T) {
+	w := wordingOf("Software Development Engineer in Test at Acme")
+	if !wordingMet("Software Development Engineer", []string{RoleGeneric}, w) {
+		t.Errorf("a three-word title core should be found: %v", w.Titles)
 	}
 }
