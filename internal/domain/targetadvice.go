@@ -55,7 +55,7 @@ func seniorityAdvice(level string, p ResumeProfile) TargetSuggestion {
 	if p.YearsExperience == 0 {
 		years = "Your resume doesn't state your years of experience: add them to your summary (e.g. “7 years building …”)."
 	}
-	return TargetSuggestion{PriorityMedium, "Show " + level + "-level experience",
+	return TargetSuggestion{PriorityMedium, "Show " + strings.TrimSuffix(level, "+") + "-level experience",
 		fmt.Sprintf("%s roles usually ask for %d+ years. %s Highlight scope: projects you led, people you mentored, systems you owned.",
 			level, seniorityYears[level], years)}
 }

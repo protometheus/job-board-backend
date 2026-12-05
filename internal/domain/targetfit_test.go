@@ -119,6 +119,12 @@ func TestAnalyzeTargetUnrecognized(t *testing.T) {
 	}
 }
 
+func TestStaffAdviceWording(t *testing.T) {
+	if s := seniorityAdvice("Staff+", ResumeProfile{YearsExperience: 7}); s.Title != "Show Staff-level experience" || !strings.Contains(s.Detail, "8+ years") {
+		t.Fatalf("%+v", s)
+	}
+}
+
 func TestTitleSeniorityAndHelpers(t *testing.T) {
 	for title, want := range map[string]string{"Staff Engineer": "Staff+", "Sr. Data Engineer": "Senior", "Junior Developer": "Junior",
 		"Software Engineer II": "Mid", "Backend Engineer": "", "Lead ML Engineer": "Senior"} {
