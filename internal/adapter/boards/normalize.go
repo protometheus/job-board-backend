@@ -111,10 +111,22 @@ func unixSeconds(sec float64) time.Time {
 var salaryPeriods = map[string]string{"annual": "/yr", "yearly": "/yr", "year": "/yr", "monthly": "/mo",
 	"month": "/mo", "hourly": "/hr", "hour": "/hr"}
 
-// formatSalary renders "$120K – $150K/yr" from numbers; "" when unknown.
+// usdPayBounds are plausible US-dollar amounts per period. A figure outside
+// them (Remote OK has sent salary_min 960 for a yearly range) is a data error,
+// so the job is treated as having no salary rather than a wrong one.
+var usdPayBounds = map[string][2]float64{"/yr": {10000, 2000000}, "/mo": {800, 200000}, "/hr": {7, 1000}}
+
+// formatSalary renders "$120K – $150K/yr" from numbers; "" when unknown or implausible.
 func formatSalary(lo, hi float64, currency, period string) string {
 	if lo <= 0 && hi <= 0 {
 		return ""
+	}
+	suffix := salaryPeriods[strings.ToLower(period)]
+	if b, ok := usdPayBounds[suffix]; ok && (currency == "" || currency == "USD") {
+		top := math.Max(lo, hi)
+		if top < b[0] || top > b[1] || (lo > 0 && lo < b[0]) {
+			return ""
+		}
 	}
 	format := func(n float64) string {
 		if n >= 1000 {
@@ -132,7 +144,7 @@ func formatSalary(lo, hi float64, currency, period string) string {
 	} else if lo > 0 {
 		out = prefix + format(lo)
 	}
-	return out + salaryPeriods[strings.ToLower(period)]
+	return out + suffix
 }
 
 // rawJob is a provider's mapping of one record, before sanitizing.
