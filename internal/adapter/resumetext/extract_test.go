@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -117,5 +118,19 @@ func TestExtractMarkdownMarks(t *testing.T) {
 	ex, err := Extractor{}.Extract("cv.md", []byte("# Sam\n**Go** engineer\n- plain bullet\n[site](https://x.dev)"))
 	if err != nil || ex.Facts.MarkdownMarks != 3 {
 		t.Fatalf("%+v, %v", ex.Facts, err)
+	}
+}
+
+func TestExtractDocxCapsHeaderFooterParts(t *testing.T) {
+	parts := map[string]string{"word/document.xml": `<w:document xmlns:w="x"><w:body><w:p><w:r><w:t>Go</w:t></w:r></w:p></w:body></w:document>`}
+	for i := 1; i <= 50; i++ {
+		parts[fmt.Sprintf("word/header%d.xml", i)] = `<w:hdr xmlns:w="x"><w:p><w:r><w:t>HDR</w:t></w:r></w:p></w:hdr>`
+	}
+	ex, err := Extractor{}.Extract("cv.docx", makeDocx(t, parts))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(ex.Facts.HeaderFooterText, "HDR"); n != maxHeaderFooterParts {
+		t.Fatalf("read %d header parts, want %d", n, maxHeaderFooterParts)
 	}
 }

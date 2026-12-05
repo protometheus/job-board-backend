@@ -15,8 +15,13 @@ import (
 	"github.com/protometheus/claude-poc-backend/internal/usecase"
 )
 
-// maxHeaderFooterXML caps each unpacked header or footer part.
-const maxHeaderFooterXML = 1 << 20
+// Header and footer caps: each unpacked part, how many parts are read, and
+// their combined text. A normal document has at most six (three per section).
+const (
+	maxHeaderFooterXML   = 1 << 20
+	maxHeaderFooterParts = 6
+	maxHeaderFooterText  = 16 << 10
+)
 
 var headerFooterPart = regexp.MustCompile(`^word/(?:header|footer)\d*\.xml$`)
 
@@ -36,11 +41,13 @@ func docxText(b []byte) (string, domain.DocFacts, error) {
 	}
 	var body *zip.File
 	var hf strings.Builder
+	parts := 0
 	for _, f := range zr.File {
 		switch {
 		case f.Name == "word/document.xml":
 			body = f
-		case headerFooterPart.MatchString(f.Name):
+		case headerFooterPart.MatchString(f.Name) && parts < maxHeaderFooterParts && hf.Len() < maxHeaderFooterText:
+			parts++
 			// Best effort: an unreadable header just isn't reported.
 			if text, _, err := readPart(f, maxHeaderFooterXML); err == nil {
 				hf.WriteString(text)
@@ -55,7 +62,7 @@ func docxText(b []byte) (string, domain.DocFacts, error) {
 		return "", facts, err
 	}
 	facts.Tables, facts.TextBoxes, facts.MultiColumn = layout.tables, layout.textBoxes, layout.multiColumn
-	facts.HeaderFooterText = truncateRunes(hf.String(), maxTextRunes)
+	facts.HeaderFooterText = truncateRunes(hf.String(), maxHeaderFooterText)
 	return text, facts, nil
 }
 
