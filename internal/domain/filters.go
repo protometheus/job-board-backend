@@ -28,7 +28,7 @@ func JobLevel(j Job) string {
 
 // Allows reports whether the job passes every filter that is on.
 func (f JobFilter) Allows(j Job) bool {
-	if f.FullyRemote && j.WorkplaceType == "Hybrid" {
+	if f.FullyRemote && strings.EqualFold(strings.TrimSpace(j.WorkplaceType), "Hybrid") {
 		return false
 	}
 	if f.SalaryListed && strings.TrimSpace(j.Salary) == "" {

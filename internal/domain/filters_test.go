@@ -26,6 +26,9 @@ func TestJobFilter(t *testing.T) {
 			t.Errorf("%s: hybrid job %v, want %v", c.name, got, c.hybrid)
 		}
 	}
+	if (JobFilter{FullyRemote: true}).Allows(Job{WorkplaceType: " hybrid "}) {
+		t.Error("Hybrid is matched in any case")
+	}
 	if JobLevel(Job{Title: "Staff Engineer"}) != "Staff+" || JobLevel(Job{Title: "Intern, Data"}) != "Junior" {
 		t.Error("levels come from the title")
 	}
