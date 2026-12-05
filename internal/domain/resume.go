@@ -10,7 +10,7 @@ import (
 
 // InterpreterVersion identifies the rules below. Bump it when the catalog or
 // the interpretation changes, so stored profiles can be flagged as stale.
-const InterpreterVersion = 3
+const InterpreterVersion = 4
 
 // ResumeProfile is the interpretation of a resume. It holds no resume text.
 type ResumeProfile struct {

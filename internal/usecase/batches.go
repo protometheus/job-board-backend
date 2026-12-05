@@ -107,18 +107,26 @@ type visibleJobs struct {
 	sources []SourceStatus // counts reflect the jobs shown
 }
 
-func (s *BoardSearch) visible(r searchResult, maxDays *int, sortKey string, profile *domain.ResumeProfile) visibleJobs {
+// shape is how loaded jobs are narrowed and ordered after the cache.
+type shape struct {
+	maxDays *int
+	sortKey string
+	profile *domain.ResumeProfile // nil without a resume
+	filter  domain.JobFilter
+}
+
+func (s *BoardSearch) visible(r searchResult, sh shape) visibleJobs {
 	now := s.now()
 	v := visibleJobs{jobs: []domain.RankedJob{}}
 	shown := map[string]int{}
 	for _, seg := range r.Segments {
 		start := len(v.jobs)
 		for _, c := range seg {
-			if !domain.WithinMaxAge(c.Job, now, maxDays) {
+			if !domain.WithinMaxAge(c.Job, now, sh.maxDays) || !sh.filter.Allows(c.Job) {
 				continue
 			}
 			rj := domain.RankedJob{Job: c.Job, RepostCount: c.RepostCount, LastRepostedAt: c.LastRepostedAt}
-			if age, near, ok := domain.Age(c.Job, now, maxDays); ok {
+			if age, near, ok := domain.Age(c.Job, now, sh.maxDays); ok {
 				rj.AgeDays, rj.NearMaxAge = &age, near
 			}
 			if rj.NearMaxAge {
@@ -127,10 +135,10 @@ func (s *BoardSearch) visible(r searchResult, maxDays *int, sortKey string, prof
 			shown[c.Source]++
 			v.jobs = append(v.jobs, rj)
 		}
-		if sortKey == "match" {
-			scoreMatches(v.jobs[start:], profile) // the sort needs every score, not just the page's
+		if sh.sortKey == "match" {
+			scoreMatches(v.jobs[start:], sh.profile) // the sort needs every score, not just the page's
 		}
-		sortJobs(v.jobs[start:], sortKey)
+		sortJobs(v.jobs[start:], sh.sortKey)
 	}
 	v.sources = make([]SourceStatus, len(r.Sources))
 	for i, st := range r.Sources {

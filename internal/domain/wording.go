@@ -14,8 +14,9 @@ type RoleWording struct {
 	Titles   []string `json:"titles"`
 }
 
-// titlePhrase is a generic title word with up to two words before it.
-var titlePhrase = regexp.MustCompile(`(?i)(?:[\p{L}\d+#.-]+[ \t]+){0,2}(?:engineer|engineering|developer|programmer|architect|swe|coder)\b`)
+// titlePhrase is a generic title word with up to four words before it, not
+// across punctuation ("Node.js" is one word; "apps. Then" ends a phrase).
+var titlePhrase = regexp.MustCompile(`(?i)(?:[\p{L}\d+#-]+(?:\.[\p{L}\d]+)*[ \t]+){0,4}(?:engineer|engineering|developer|programmer|architect|swe|coder)\b`)
 
 const maxTitlePhrases = 30
 

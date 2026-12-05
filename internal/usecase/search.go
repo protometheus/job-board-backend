@@ -34,6 +34,22 @@ type SearchParams struct {
 	Sort     string // one of SortKeys; "" means relevance
 	Page     int    // 1-based; more batches are fetched as needed to fill it
 	MaxAge   string // a key of domain.MaxAgeOptions; "" means the default
+	// Filters, applied after the cache like MaxAge.
+	FullyRemote      bool
+	SalaryListed     bool
+	Levels           []string // keys of domain.LevelOptions
+	ExcludeCompanies []string
+}
+
+// filter turns the request's filter fields into the domain's JobFilter; unknown levels are ignored.
+func (p SearchParams) filter() domain.JobFilter {
+	f := domain.JobFilter{FullyRemote: p.FullyRemote, SalaryListed: p.SalaryListed, ExcludeCompanies: p.ExcludeCompanies}
+	for _, l := range p.Levels {
+		if level, ok := domain.LevelOptions[l]; ok {
+			f.Levels = append(f.Levels, level)
+		}
+	}
+	return f
 }
 
 // SourceStatus reports how one board did in a search.
@@ -149,13 +165,13 @@ func (s *BoardSearch) Search(ctx context.Context, p SearchParams) (SearchPage, e
 		sortKey = "relevance"
 	}
 	want := max(1, p.Page) * s.pageSize
-	profile := s.resumeProfile(ctx)
+	sh := shape{maxDays: maxDays, sortKey: sortKey, profile: s.resumeProfile(ctx), filter: p.filter()}
 
-	v := s.visible(result, maxDays, sortKey, profile)
+	v := s.visible(result, sh)
 	grew := false
 	for round := 0; len(v.jobs) < want && len(result.Cursors) > 0 && round < maxRoundsPerRequest; round++ {
 		s.loadMore(ctx, &result, p.Keywords, p.Location)
-		v, grew = s.visible(result, maxDays, sortKey, profile), true
+		v, grew = s.visible(result, sh), true
 	}
 	if grew {
 		s.saveResult(ctx, key, result)
@@ -168,7 +184,7 @@ func (s *BoardSearch) Search(ctx context.Context, p SearchParams) (SearchPage, e
 	start := min((page-1)*s.pageSize, len(v.jobs))
 	end := min(start+s.pageSize, len(v.jobs))
 	if sortKey != "match" {
-		scoreMatches(v.jobs[start:end], profile)
+		scoreMatches(v.jobs[start:end], sh.profile)
 	}
 	return SearchPage{Jobs: v.jobs[start:end], Total: len(v.jobs), Page: page, PageSize: s.pageSize,
 		HasMore: end < len(v.jobs) || len(result.Cursors) > 0, Sort: sortKey, MaxAge: maxAgeKey,

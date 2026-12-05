@@ -57,6 +57,18 @@ func (f *fakeResumes) Retarget(_ context.Context, title string) (usecase.StoredR
 	return *f.saved, true, nil
 }
 
+func (f *fakeResumes) EditSkills(_ context.Context, add, remove []string) (usecase.StoredResume, bool, error) {
+	if f.saved == nil {
+		return usecase.StoredResume{}, false, nil
+	}
+	p, bad, ok := f.saved.Profile.EditSkills(add, remove)
+	if !ok {
+		return usecase.StoredResume{}, true, fmt.Errorf("%q: %w", bad, usecase.ErrUnknownSkill)
+	}
+	f.saved.Profile = p
+	return *f.saved, true, nil
+}
+
 func (f *fakeResumes) Delete(context.Context) (bool, error) {
 	was := f.saved != nil
 	f.saved = nil
