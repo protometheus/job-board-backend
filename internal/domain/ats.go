@@ -93,6 +93,26 @@ func AnalyzeATS(text string, facts DocFacts, skills int) (ATSReport, ATSView) {
 	return r, view
 }
 
+// WithSkillCount re-runs the checks that depend on the skill count (the
+// "Skill keywords" check) and the score, after the user corrects the skills.
+// The rest reads the resume text, which isn't stored, and can't change with
+// an edit. A report without checks (read by older rules) stays as it is.
+func (r ATSReport) WithSkillCount(skills int) ATSReport {
+	if len(r.Checks) == 0 {
+		return r
+	}
+	checks := make([]ATSCheck, len(r.Checks))
+	for i, c := range r.Checks {
+		if c.ID == "keywords" {
+			c = keywordsCheck(skills)
+		}
+		checks[i] = c
+	}
+	r.Checks = checks
+	r.Score = atsScore(checks)
+	return r
+}
+
 func atsChecks(p atsParse, facts DocFacts, skills int) []ATSCheck {
 	checks := []ATSCheck{
 		readableCheck(p.stats.Words),

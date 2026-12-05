@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -211,6 +212,14 @@ func TestResumeEditSkills(t *testing.T) {
 	r, ok, err := svc.EditSkills(ctx, []string{"PostgreSQL", "Docker"}, []string{"Java"})
 	if err != nil || !ok || !r.Profile.HasSkill("PostgreSQL") || r.Profile.HasSkill("Java") {
 		t.Fatalf("edit = %+v, %v, %v", r.Profile.Skills, ok, err)
+	}
+	for _, c := range r.Profile.ATS.Checks {
+		if c.ID == "keywords" && !strings.Contains(c.Detail, fmt.Sprintf("%d recognized", len(r.Profile.Skills))) {
+			t.Errorf("the ATS keywords check should count the edited skills: %+v", c)
+		}
+	}
+	if r.Profile.ATS.Score < before.Profile.ATS.Score {
+		t.Errorf("adding skills can't lower the ATS score: %d → %d", before.Profile.ATS.Score, r.Profile.ATS.Score)
 	}
 	if r.Profile.Target == nil || r.Profile.Target.Score <= before.Profile.Target.Score {
 		t.Errorf("the target fit should be rescored upward: %d → %+v", before.Profile.Target.Score, r.Profile.Target)

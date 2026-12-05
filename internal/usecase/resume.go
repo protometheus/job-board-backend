@@ -105,7 +105,8 @@ func (s *ResumeService) Retarget(ctx context.Context, title string) (StoredResum
 }
 
 // EditSkills corrects the saved resume's skills (catalog names only), then
-// rescores its target fit, if any, so it reflects the change. ok is false
+// re-runs the skill-dependent ATS check and score, and the target fit if
+// any, so they reflect the change. ok is false
 // when no resume is saved.
 func (s *ResumeService) EditSkills(ctx context.Context, add, remove []string) (StoredResume, bool, error) {
 	r, ok, err := s.store.Load(ctx)
@@ -119,6 +120,7 @@ func (s *ResumeService) EditSkills(ctx context.Context, add, remove []string) (S
 	if !valid {
 		return StoredResume{}, true, fmt.Errorf("%q: %w", bad, ErrUnknownSkill)
 	}
+	p.ATS = p.ATS.WithSkillCount(len(p.Skills))
 	if p.Target != nil {
 		fit := domain.AnalyzeTarget(p.Target.Title, p)
 		p.Target = &fit

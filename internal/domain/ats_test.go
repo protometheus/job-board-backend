@@ -139,3 +139,26 @@ func TestATSMarkdownAndPages(t *testing.T) {
 		t.Error("4 pages should warn")
 	}
 }
+
+func TestATSWithSkillCount(t *testing.T) {
+	r := ATSReport{Checks: []ATSCheck{
+		{ID: "email", Status: ATSPass}, {ID: "keywords", Status: ATSFail}, {ID: "phone", Status: ATSWarn}, {ID: "dates", Status: ATSPass},
+	}}
+	r.Score = atsScore(r.Checks)
+	up := r.WithSkillCount(9)
+	if up.Checks[1].Status != ATSPass || up.Checks[1].Detail != "9 recognized skills." || up.Score <= r.Score {
+		t.Fatalf("keywords %+v, score %d → %d", up.Checks[1], r.Score, up.Score)
+	}
+	if r.Checks[1].Status != ATSFail {
+		t.Error("the original report must not change")
+	}
+	if up.Checks[0] != r.Checks[0] || up.Checks[2] != r.Checks[2] {
+		t.Error("checks that read the text stay as they were")
+	}
+	if got := r.WithSkillCount(4).Checks[1].Status; got != ATSWarn {
+		t.Errorf("4 skills: %s, want warn", got)
+	}
+	if empty := (ATSReport{Score: 0}).WithSkillCount(9); len(empty.Checks) != 0 || empty.Score != 0 {
+		t.Error("a report without checks stays empty")
+	}
+}
