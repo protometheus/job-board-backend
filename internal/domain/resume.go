@@ -10,7 +10,7 @@ import (
 
 // InterpreterVersion identifies the rules below. Bump it when the catalog or
 // the interpretation changes, so stored profiles can be flagged as stale.
-const InterpreterVersion = 1
+const InterpreterVersion = 2
 
 // ResumeProfile is the interpretation of a resume. It holds no resume text.
 type ResumeProfile struct {
@@ -18,6 +18,7 @@ type ResumeProfile struct {
 	Roles           []string   `json:"roles"`           // role families, e.g. "Backend"
 	YearsExperience int        `json:"yearsExperience"` // largest "N years" claim; 0 when none
 	Seniority       string     `json:"seniority"`       // "Junior", "Mid", "Senior", "Staff+" or ""
+	ATS             ATSReport  `json:"ats"`             // set by the use case from AnalyzeATS
 }
 
 // HasSkill reports whether the profile lists the named skill.

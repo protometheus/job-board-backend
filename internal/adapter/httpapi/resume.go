@@ -11,12 +11,13 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/protometheus/claude-poc-backend/internal/domain"
 	"github.com/protometheus/claude-poc-backend/internal/usecase"
 )
 
 // ResumeManager is what the HTTP layer needs from the resume use case.
 type ResumeManager interface {
-	Upload(ctx context.Context, filename string, content []byte) (usecase.StoredResume, error)
+	Upload(ctx context.Context, filename string, content []byte) (usecase.StoredResume, domain.ATSView, error)
 	Get(ctx context.Context) (usecase.StoredResume, bool, error)
 	Delete(ctx context.Context) (bool, error)
 }
@@ -64,7 +65,7 @@ func (h *handler) getResume(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "No resume uploaded")
 		return
 	}
-	writeJSON(w, http.StatusOK, presentResume(saved))
+	writeJSON(w, http.StatusOK, presentResume(saved, nil))
 }
 
 type uploadRequest struct {
@@ -93,12 +94,13 @@ func (h *handler) uploadResume(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "contentBase64 must be base64")
 		return
 	}
-	saved, err := h.resumes.Upload(r.Context(), name, content)
+	saved, view, err := h.resumes.Upload(r.Context(), name, content)
 	if err != nil {
 		h.failResume(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, presentResume(saved))
+	// The parsed text and contact values go out once, here; they're never stored.
+	writeJSON(w, http.StatusOK, presentResume(saved, &view))
 }
 
 // deleteResume: DELETE /api/resume (JSON body "{}", like every state change).

@@ -5,15 +5,12 @@
 package resumetext
 
 import (
-	"archive/zip"
 	"bytes"
-	"encoding/xml"
-	"errors"
 	"fmt"
-	"io"
 	"strings"
 	"unicode/utf8"
 
+	"github.com/protometheus/claude-poc-backend/internal/domain"
 	"github.com/protometheus/claude-poc-backend/internal/usecase"
 )
 
@@ -27,26 +24,32 @@ type Extractor struct{}
 
 var _ usecase.TextExtractor = Extractor{}
 
-// Extract returns the file's plain text, chosen by its extension.
-func (Extractor) Extract(filename string, content []byte) (string, error) {
+// Extract returns the file's plain text and layout facts, chosen by its extension.
+func (Extractor) Extract(filename string, content []byte) (usecase.Extraction, error) {
 	var (
-		text string
-		err  error
+		text  string
+		facts domain.DocFacts
+		err   error
 	)
 	switch ext := extension(filename); ext {
 	case ".txt", ".md":
 		text, err = plainText(content)
+		facts.Format = ext[1:]
+		if ext == ".md" {
+			facts.MarkdownMarks = markdownMarks(text)
+		}
 	case ".docx":
-		text, err = docxText(content)
+		text, facts, err = docxText(content)
 	case ".pdf":
-		text, err = pdfText(content)
+		text, facts.Pages, err = pdfText(content)
+		facts.Format = "pdf"
 	default:
-		return "", fmt.Errorf("extension %q: %w", ext, usecase.ErrUnsupportedResume)
+		return usecase.Extraction{}, fmt.Errorf("extension %q: %w", ext, usecase.ErrUnsupportedResume)
 	}
 	if err != nil {
-		return "", err
+		return usecase.Extraction{}, err
 	}
-	return truncateRunes(text, maxTextRunes), nil
+	return usecase.Extraction{Text: truncateRunes(text, maxTextRunes), Facts: facts}, nil
 }
 
 func extension(name string) string {
@@ -64,67 +67,17 @@ func plainText(b []byte) (string, error) {
 	return string(b), nil
 }
 
-func docxText(b []byte) (string, error) {
-	zr, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
-	if err != nil {
-		return "", fmt.Errorf("opening docx: %v: %w", err, usecase.ErrUnreadableResume)
-	}
-	for _, f := range zr.File {
-		if f.Name != "word/document.xml" {
-			continue
-		}
-		if f.UncompressedSize64 > maxDocumentXML {
-			return "", fmt.Errorf("docx body is %d bytes: %w", f.UncompressedSize64, usecase.ErrUnreadableResume)
-		}
-		rc, err := f.Open()
-		if err != nil {
-			return "", fmt.Errorf("opening docx body: %v: %w", err, usecase.ErrUnreadableResume)
-		}
-		defer rc.Close()
-		// The declared size can lie, so the reader is capped too.
-		return documentText(io.LimitReader(rc, maxDocumentXML))
-	}
-	return "", fmt.Errorf("docx has no word/document.xml: %w", usecase.ErrUnreadableResume)
-}
-
-// documentText collects the text runs (w:t) of a WordprocessingML body, with
-// a line break per paragraph and for explicit breaks, and a tab for tabs.
-func documentText(r io.Reader) (string, error) {
-	dec := xml.NewDecoder(r)
-	var sb strings.Builder
-	inText := false
-	for sb.Len() < maxTextRunes*utf8.UTFMax {
-		tok, err := dec.Token()
-		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil {
-			return "", fmt.Errorf("parsing docx body: %v: %w", err, usecase.ErrUnreadableResume)
-		}
-		switch t := tok.(type) {
-		case xml.StartElement:
-			switch t.Name.Local {
-			case "t":
-				inText = true
-			case "tab":
-				sb.WriteByte('\t')
-			case "br", "cr":
-				sb.WriteByte('\n')
-			}
-		case xml.EndElement:
-			switch t.Name.Local {
-			case "t":
-				inText = false
-			case "p":
-				sb.WriteByte('\n')
-			}
-		case xml.CharData:
-			if inText {
-				sb.Write(t)
-			}
+// markdownMarks counts lines carrying Markdown syntax an ATS reads literally:
+// headings, bold or italics markers and inline links.
+func markdownMarks(text string) int {
+	n := 0
+	for _, line := range strings.Split(text, "\n") {
+		t := strings.TrimSpace(line)
+		if strings.HasPrefix(t, "#") || strings.Contains(t, "**") || strings.Contains(t, "__") || strings.Contains(t, "](") {
+			n++
 		}
 	}
-	return sb.String(), nil
+	return n
 }
 
 func truncateRunes(s string, n int) string {

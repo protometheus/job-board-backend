@@ -21,37 +21,37 @@ const (
 
 // pdfText extracts the text of the first maxPDFPages pages, one line break
 // between pages. Encrypted, damaged or image-only PDFs are unreadable.
-func pdfText(b []byte) (text string, err error) {
+func pdfText(b []byte) (text string, pages int, err error) {
 	defer func() {
 		if p := recover(); p != nil {
-			text, err = "", fmt.Errorf("parsing pdf: %v: %w", p, usecase.ErrUnreadableResume)
+			text, pages, err = "", 0, fmt.Errorf("parsing pdf: %v: %w", p, usecase.ErrUnreadableResume)
 		}
 	}()
 	r, err := pdf.NewReader(bytes.NewReader(b), int64(len(b)))
 	if err != nil {
-		return "", fmt.Errorf("opening pdf: %v: %w", err, usecase.ErrUnreadableResume)
+		return "", 0, fmt.Errorf("opening pdf: %v: %w", err, usecase.ErrUnreadableResume)
 	}
 	var sb strings.Builder
-	pages := min(r.NumPage(), maxPDFPages)
-	for i := 1; i <= pages && sb.Len() < maxTextRunes; i++ {
+	pages = r.NumPage()
+	for i := 1; i <= min(pages, maxPDFPages) && sb.Len() < maxTextRunes; i++ {
 		page := r.Page(i)
 		if page.V.IsNull() {
 			continue
 		}
 		if err := checkContentSize(page.V.Key("Contents")); err != nil {
-			return "", fmt.Errorf("pdf page %d: %w", i, err)
+			return "", 0, fmt.Errorf("pdf page %d: %w", i, err)
 		}
 		pageText, err := page.GetPlainText(nil)
 		if err != nil {
-			return "", fmt.Errorf("pdf page %d text: %v: %w", i, err, usecase.ErrUnreadableResume)
+			return "", 0, fmt.Errorf("pdf page %d text: %v: %w", i, err, usecase.ErrUnreadableResume)
 		}
 		sb.WriteString(pageText)
 		sb.WriteByte('\n')
 	}
 	if strings.TrimSpace(sb.String()) == "" {
-		return "", fmt.Errorf("pdf has no text (scanned image?): %w", usecase.ErrUnreadableResume)
+		return "", 0, fmt.Errorf("pdf has no text (scanned image?): %w", usecase.ErrUnreadableResume)
 	}
-	return sb.String(), nil
+	return sb.String(), pages, nil
 }
 
 // checkContentSize decodes a page's content stream (or array of streams)

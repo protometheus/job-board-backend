@@ -80,8 +80,15 @@ type ResumeStore interface {
 	Delete(ctx context.Context) (deleted bool, err error)
 }
 
+// Extraction is an uploaded file's plain text plus the layout facts the ATS
+// report needs.
+type Extraction struct {
+	Text  string
+	Facts domain.DocFacts
+}
+
 // TextExtractor turns an uploaded file into plain text. It returns an error
 // wrapping ErrUnsupportedResume or ErrUnreadableResume for bad files.
 type TextExtractor interface {
-	Extract(filename string, content []byte) (string, error)
+	Extract(filename string, content []byte) (Extraction, error)
 }

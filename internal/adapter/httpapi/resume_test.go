@@ -20,16 +20,21 @@ type fakeResumes struct {
 	err      error
 }
 
-func (f *fakeResumes) Upload(_ context.Context, name string, content []byte) (usecase.StoredResume, error) {
+func (f *fakeResumes) Upload(_ context.Context, name string, content []byte) (usecase.StoredResume, domain.ATSView, error) {
 	f.gotName, f.gotBytes = name, content
 	if f.err != nil {
-		return usecase.StoredResume{}, f.err
+		return usecase.StoredResume{}, domain.ATSView{}, f.err
 	}
 	r := usecase.StoredResume{Filename: name, UploadedAt: time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC),
 		InterpreterVersion: domain.InterpreterVersion,
-		Profile:            domain.ResumeProfile{Skills: []domain.SkillHit{{Name: "Go", Category: domain.CatLanguage, Mentions: 2}}}}
+		Profile: domain.ResumeProfile{Skills: []domain.SkillHit{{Name: "Go", Category: domain.CatLanguage, Mentions: 2}},
+			ATS: domain.ATSReport{Score: 80, Format: "txt",
+				Checks:   []domain.ATSCheck{{ID: "email", Title: "Email address", Status: domain.ATSPass, Detail: "Found."}},
+				Sections: []domain.ATSSection{{Name: "Skills", Found: true}},
+				Contact:  []domain.ATSField{{Label: "Email", Found: true}, {Label: "Phone", Found: false}},
+				Stats:    domain.ATSStats{Words: 3}}}}
 	f.saved = &r
-	return r, nil
+	return r, domain.ATSView{Text: "Go!\nsam@example.com", Contact: map[string]string{"Email": "sam@example.com"}}, nil
 }
 
 func (f *fakeResumes) Get(context.Context) (usecase.StoredResume, bool, error) {
@@ -161,5 +166,31 @@ func TestResumeBodyLimitFitsTheLargestFile(t *testing.T) {
 	encoded := base64.StdEncoding.EncodedLen(usecase.MaxResumeBytes)
 	if encoded+maxFilenameRunes*4+100 > maxResumeBodyBytes {
 		t.Fatalf("a %d-byte file encodes to %d bytes, over the %d-byte body limit", usecase.MaxResumeBytes, encoded, maxResumeBodyBytes)
+	}
+}
+
+func TestResumeATSReportTransientParts(t *testing.T) {
+	call := newResumeServer(&fakeResumes{})
+	_, body := call("PUT", uploadBody("cv.txt", []byte("Go!")), nil)
+	var put resumeDTO
+	if err := json.Unmarshal([]byte(body), &put); err != nil {
+		t.Fatal(err)
+	}
+	if put.ATS.Score != 80 || len(put.ATS.Checks) != 1 || put.ParsedText == nil || *put.ParsedText != "Go!\nsam@example.com" ||
+		put.ATS.Contact[0].Value != "sam@example.com" || put.ATS.Contact[1].Found {
+		t.Fatalf("upload response ATS = %+v, text %v", put.ATS, put.ParsedText)
+	}
+
+	// Later reads have the stored report only: no text, no contact values.
+	_, body = call("GET", "", map[string]string{})
+	if !strings.Contains(body, `"parsedText":null`) || strings.Contains(body, "sam@example.com") {
+		t.Fatalf("GET leaked transient data: %s", body)
+	}
+	var get resumeDTO
+	if err := json.Unmarshal([]byte(body), &get); err != nil {
+		t.Fatal(err)
+	}
+	if get.ATS.Score != 80 || !get.ATS.Contact[0].Found || get.ATS.Contact[0].Value != "" {
+		t.Fatalf("GET ATS = %+v", get.ATS)
 	}
 }

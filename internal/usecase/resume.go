@@ -49,29 +49,33 @@ func NewResumeService(d ResumeDeps) *ResumeService {
 	return &ResumeService{store: d.Store, extract: d.Extract, now: d.Now, log: d.Log}
 }
 
-// Upload interprets a resume file and saves the interpretation, replacing any
-// earlier one. Nothing is saved when no skills are recognized.
-func (s *ResumeService) Upload(ctx context.Context, filename string, content []byte) (StoredResume, error) {
+// Upload interprets a resume file and saves the interpretation (skills and
+// the ATS report), replacing any earlier one. It also returns the ATS view,
+// the parsed text and contact values, which is never saved. Nothing is saved
+// when no skills are recognized.
+func (s *ResumeService) Upload(ctx context.Context, filename string, content []byte) (StoredResume, domain.ATSView, error) {
 	if len(content) > MaxResumeBytes {
-		return StoredResume{}, fmt.Errorf("resume is %d bytes: %w", len(content), ErrResumeTooLarge)
+		return StoredResume{}, domain.ATSView{}, fmt.Errorf("resume is %d bytes: %w", len(content), ErrResumeTooLarge)
 	}
 	if len(content) == 0 {
-		return StoredResume{}, fmt.Errorf("resume is empty: %w", ErrUnreadableResume)
+		return StoredResume{}, domain.ATSView{}, fmt.Errorf("resume is empty: %w", ErrUnreadableResume)
 	}
-	text, err := s.extract.Extract(filename, content)
+	ex, err := s.extract.Extract(filename, content)
 	if err != nil {
-		return StoredResume{}, err
+		return StoredResume{}, domain.ATSView{}, err
 	}
-	profile := domain.InterpretResume(text)
+	profile := domain.InterpretResume(ex.Text)
 	if len(profile.Skills) == 0 {
-		return StoredResume{}, ErrNoSkillsFound
+		return StoredResume{}, domain.ATSView{}, ErrNoSkillsFound
 	}
+	report, view := domain.AnalyzeATS(ex.Text, ex.Facts, len(profile.Skills))
+	profile.ATS = report
 	r := StoredResume{Filename: filename, UploadedAt: s.now(), InterpreterVersion: domain.InterpreterVersion, Profile: profile}
 	if err := s.store.Save(ctx, r); err != nil {
-		return StoredResume{}, fmt.Errorf("saving resume: %w", err)
+		return StoredResume{}, domain.ATSView{}, fmt.Errorf("saving resume: %w", err)
 	}
-	s.log.Info("resume interpreted", "skills", len(profile.Skills), "roles", strings.Join(profile.Roles, ","))
-	return r, nil
+	s.log.Info("resume interpreted", "skills", len(profile.Skills), "roles", strings.Join(profile.Roles, ","), "atsScore", report.Score)
+	return r, view, nil
 }
 
 // Get returns the saved interpretation; ok is false when there is none.

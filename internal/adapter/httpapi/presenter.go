@@ -127,16 +127,25 @@ type resumeDTO struct {
 	Roles           []string   `json:"roles"`
 	YearsExperience int        `json:"yearsExperience"`
 	Seniority       string     `json:"seniority"`
+	ATS             atsDTO     `json:"ats"`
+	ParsedText      *string    `json:"parsedText"` // only in the upload response; null afterwards
 }
 
-func presentResume(r usecase.StoredResume) resumeDTO {
+func presentResume(r usecase.StoredResume, view *domain.ATSView) resumeDTO {
 	skills := make([]skillDTO, len(r.Profile.Skills))
 	for i, s := range r.Profile.Skills {
 		skills[i] = skillDTO{Name: s.Name, Category: s.Category, Mentions: s.Mentions}
 	}
 	return resumeDTO{Filename: r.Filename, UploadedAt: isoTime(r.UploadedAt), Stale: usecase.IsStale(r), Skills: skills,
 		Categories: domain.SkillCategories, Roles: nonNil(r.Profile.Roles), YearsExperience: r.Profile.YearsExperience,
-		Seniority: r.Profile.Seniority}
+		Seniority: r.Profile.Seniority, ATS: presentATS(r.Profile.ATS, view), ParsedText: parsedText(view)}
+}
+
+func parsedText(view *domain.ATSView) *string {
+	if view == nil {
+		return nil
+	}
+	return &view.Text
 }
 
 func nonNil(s []string) []string {
