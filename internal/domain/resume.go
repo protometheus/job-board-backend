@@ -14,11 +14,12 @@ const InterpreterVersion = 2
 
 // ResumeProfile is the interpretation of a resume. It holds no resume text.
 type ResumeProfile struct {
-	Skills          []SkillHit `json:"skills"`          // most-mentioned first
-	Roles           []string   `json:"roles"`           // role families, e.g. "Backend"
-	YearsExperience int        `json:"yearsExperience"` // largest "N years" claim; 0 when none
-	Seniority       string     `json:"seniority"`       // "Junior", "Mid", "Senior", "Staff+" or ""
-	ATS             ATSReport  `json:"ats"`             // set by the use case from AnalyzeATS
+	Skills          []SkillHit    `json:"skills"`           // most-mentioned first
+	Roles           []string      `json:"roles"`            // role families, e.g. "Backend"
+	YearsExperience int           `json:"yearsExperience"`  // largest "N years" claim; 0 when none
+	Seniority       string        `json:"seniority"`        // "Junior", "Mid", "Senior", "Staff+" or ""
+	ATS             ATSReport     `json:"ats"`              // set by the use case from AnalyzeATS
+	Target          *TargetReport `json:"target,omitempty"` // fit for the job title given at upload, if any
 }
 
 // HasSkill reports whether the profile lists the named skill.

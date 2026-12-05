@@ -14,14 +14,15 @@ import (
 )
 
 type fakeResumes struct {
-	saved    *usecase.StoredResume
-	gotName  string
-	gotBytes []byte
-	err      error
+	saved     *usecase.StoredResume
+	gotName   string
+	gotBytes  []byte
+	gotTarget string
+	err       error
 }
 
-func (f *fakeResumes) Upload(_ context.Context, name string, content []byte) (usecase.StoredResume, domain.ATSView, error) {
-	f.gotName, f.gotBytes = name, content
+func (f *fakeResumes) Upload(_ context.Context, name string, content []byte, target string) (usecase.StoredResume, domain.ATSView, error) {
+	f.gotName, f.gotBytes, f.gotTarget = name, content, target
 	if f.err != nil {
 		return usecase.StoredResume{}, domain.ATSView{}, f.err
 	}
@@ -192,5 +193,39 @@ func TestResumeATSReportTransientParts(t *testing.T) {
 	}
 	if get.ATS.Score != 80 || !get.ATS.Contact[0].Found || get.ATS.Contact[0].Value != "" {
 		t.Fatalf("GET ATS = %+v", get.ATS)
+	}
+}
+
+func TestResumeUploadTargetRole(t *testing.T) {
+	f := &fakeResumes{}
+	call := newResumeServer(f)
+	body := func(target string) string {
+		b, _ := json.Marshal(map[string]string{"filename": "cv.txt", "contentBase64": base64.StdEncoding.EncodeToString([]byte("Go!")), "targetRole": target})
+		return string(b)
+	}
+	code, resp := call("PUT", body("  Senior Go Engineer "), nil)
+	if code != 200 || f.gotTarget != "Senior Go Engineer" || !strings.Contains(resp, `"target":null`) {
+		t.Fatalf("code %d, target %q, body %s", code, f.gotTarget, resp)
+	}
+	for _, bad := range []string{strings.Repeat("x", 101), "Go\nEngineer"} {
+		f.gotTarget = "unchanged"
+		if code, _ := call("PUT", body(bad), nil); code != 400 || f.gotTarget != "unchanged" {
+			t.Errorf("target %q: code %d", bad, code)
+		}
+	}
+	if code, _ := call("PUT", uploadBody("cv.txt", []byte("Go!")), nil); code != 200 || f.gotTarget != "" {
+		t.Errorf("no target: code %d, got %q", code, f.gotTarget)
+	}
+}
+
+func TestPresentTarget(t *testing.T) {
+	if presentTarget(nil) != nil {
+		t.Fatal("nil target must present as null")
+	}
+	d := presentTarget(&domain.TargetReport{Title: "Go Engineer", Recognized: true, Score: 70,
+		Requirements: []domain.TargetRequirement{{Label: "Go", Kind: domain.ReqTitle, Met: true, Have: []string{"Go"}}},
+		Suggestions:  []domain.TargetSuggestion{{Priority: domain.PriorityLow, Title: "Strong match", Detail: "x"}}})
+	if d.Score != 70 || d.Roles == nil || d.Requirements[0].Options == nil || d.Suggestions[0].Priority != "low" {
+		t.Fatalf("%+v", d)
 	}
 }
