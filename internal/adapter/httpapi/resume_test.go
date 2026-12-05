@@ -62,6 +62,9 @@ func (f *fakeResumes) EditSkills(_ context.Context, add, remove []string) (useca
 		return usecase.StoredResume{}, false, nil
 	}
 	p, bad, ok := f.saved.Profile.EditSkills(add, remove)
+	if !ok && bad == "" {
+		return usecase.StoredResume{}, true, usecase.ErrNoSkillsLeft
+	}
 	if !ok {
 		return usecase.StoredResume{}, true, fmt.Errorf("%q: %w", bad, usecase.ErrUnknownSkill)
 	}

@@ -37,6 +37,7 @@ func TestSkillCatalogAndEdits(t *testing.T) {
 		want    int
 	}{
 		{`{"add":["Juggling"]}`, same, 400},
+		{`{"remove":["Kubernetes"]}`, same, 400}, // the last skill
 		{tooMany, same, 400},
 		{`nope`, same, 400},
 		{`{"add":["Go"]}`, map[string]string{"Content-Type": "application/json", "Origin": "http://evil.example"}, 403},

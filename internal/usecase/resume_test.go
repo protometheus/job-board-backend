@@ -218,6 +218,13 @@ func TestResumeEditSkills(t *testing.T) {
 	if _, _, err := svc.EditSkills(ctx, []string{"Juggling"}, nil); !errors.Is(err, ErrUnknownSkill) {
 		t.Errorf("unknown skill: %v", err)
 	}
+	all := []string{}
+	for _, s := range r.Profile.Skills {
+		all = append(all, s.Name)
+	}
+	if _, _, err := svc.EditSkills(ctx, nil, all); !errors.Is(err, ErrNoSkillsLeft) {
+		t.Errorf("removing every skill: %v", err)
+	}
 	if saved, _, _ := store.Load(ctx); saved.Profile.HasSkill("Juggling") || !saved.Profile.HasSkill("Docker") {
 		t.Error("a rejected edit must change nothing")
 	}

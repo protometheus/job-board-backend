@@ -18,6 +18,7 @@ var (
 	ErrNoSkillsFound     = errors.New("no skills recognized in the resume")
 	ErrResumeTooLarge    = errors.New("resume file is too large")
 	ErrUnknownSkill      = errors.New("unknown skill")
+	ErrNoSkillsLeft      = errors.New("an edit may not remove every skill")
 )
 
 // MaxResumeBytes caps an uploaded resume file.
@@ -112,6 +113,9 @@ func (s *ResumeService) EditSkills(ctx context.Context, add, remove []string) (S
 		return StoredResume{}, false, err
 	}
 	p, bad, valid := r.Profile.EditSkills(add, remove)
+	if !valid && bad == "" {
+		return StoredResume{}, true, ErrNoSkillsLeft
+	}
 	if !valid {
 		return StoredResume{}, true, fmt.Errorf("%q: %w", bad, ErrUnknownSkill)
 	}

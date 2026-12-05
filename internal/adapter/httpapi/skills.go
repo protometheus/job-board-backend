@@ -46,6 +46,8 @@ func (h *handler) editSkills(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, usecase.ErrUnknownSkill):
 		writeError(w, http.StatusBadRequest, "add and remove must name skills from GET /api/skills")
+	case errors.Is(err, usecase.ErrNoSkillsLeft):
+		writeError(w, http.StatusBadRequest, "A resume needs at least one skill")
 	case err != nil:
 		h.fail(w, err)
 	case !found:

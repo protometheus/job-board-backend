@@ -14,6 +14,9 @@ func TestEditSkills(t *testing.T) {
 	if len(p.Skills) != 2 || p.Skills[1].Name != "Java" {
 		t.Error("the original profile must not change")
 	}
+	if out, bad, ok := p.EditSkills(nil, []string{"Go", "Java"}); ok || bad != "" || len(out.Skills) != 2 {
+		t.Errorf("removing every skill must be refused: ok %v, bad %q, %d skills", ok, bad, len(out.Skills))
+	}
 	if _, bad, ok := p.EditSkills([]string{"Underwater basket weaving"}, nil); ok || bad != "Underwater basket weaving" {
 		t.Errorf("unknown skill: ok %v, bad %q", ok, bad)
 	}
