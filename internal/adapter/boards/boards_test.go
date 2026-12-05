@@ -122,6 +122,26 @@ func TestSanitizing(t *testing.T) {
 	if got := formatSalary(75, 95, "", "hourly"); got != "$75 – $95/hr" {
 		t.Errorf("formatSalary = %q", got)
 	}
+	// Implausible US-dollar amounts for the period are data errors: no salary, so "Salary listed" leaves the job out.
+	for _, c := range []struct {
+		lo, hi   float64
+		currency string
+		period   string
+		want     string
+	}{
+		{960, 1000, "", "annual", ""},
+		{960, 120000, "USD", "annual", ""},
+		{0, 5000, "", "yearly", ""},
+		{50, 60, "", "monthly", ""},
+		{2, 3, "", "hourly", ""},
+		{120000, 150000, "USD", "annual", "$120K – $150K/yr"},
+		{13000, 15000, "", "monthly", "$13K – $15K/mo"},
+		{960, 1000, "EUR", "annual", "EUR 960 – EUR 1K/yr"}, // other currencies aren't judged
+	} {
+		if got := formatSalary(c.lo, c.hi, c.currency, c.period); got != c.want {
+			t.Errorf("formatSalary(%v, %v, %q, %q) = %q, want %q", c.lo, c.hi, c.currency, c.period, got, c.want)
+		}
+	}
 }
 
 func TestRemoteOKIsOneBatch(t *testing.T) {
