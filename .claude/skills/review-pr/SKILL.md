@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Review a change to this Go service before it is committed or merged. Checks the diff for bugs, the clean-architecture rules (dependency direction, pure domain, ports, DTOs, composition root), security rules, board terms, tests and docs; verifies every finding against the code; fixes must-fix issues inside the change; and reports (and posts to the PR, if one exists). Invoke on every finished change before committing or opening a PR (see "Reviews" in CLAUDE.md), or when the user runs /review-pr [PR number].
+description: Review a change to this Go service before it is committed or merged. Checks the diff for bugs, the clean-architecture rules (dependency direction, pure domain, ports, DTOs, composition root), security rules, board terms, tests and docs; verifies every finding against the code; fixes must-fix issues inside the change; and reports (and posts to the PR, if one exists, with inline comments highlighting the key parts: major business logic, contract and security changes). Invoke on every finished change before committing or opening a PR (see "Reviews" in CLAUDE.md), or when the user runs /review-pr [PR number].
 argument-hint: "[PR number]"
 ---
 
@@ -80,6 +80,7 @@ Give each finding its `file:line`, one sentence on the problem, and one on the f
 2. **Fixed during review.**
 3. **Remaining findings**, most severe first.
 4. **Checks run:** e.g. "run-tests: 58/58, gofmt/vet clean (large change, rule 3)".
+5. **Key parts to review:** the spots highlighted inline (step 6), one line each as `file:line`: what it is.
 
 **If a PR exists** (`gh pr view --json number`), post the report there as one comment that later reviews update in place:
 
@@ -90,3 +91,58 @@ ID=$(gh api "repos/{owner}/{repo}/issues/$PR/comments" --paginate --jq '.[] | se
 if [ -n "$ID" ]; then gh api -X PATCH "repos/{owner}/{repo}/issues/comments/$ID" -F body=@<scratchpad>/review.md >/dev/null
 else gh pr comment "$PR" --body-file <scratchpad>/review.md; fi
 ```
+
+## 6. Highlight the key parts on the PR
+
+**If a PR exists**, also leave inline comments that point human reviewers to what matters most. These are signposts, not findings: they explain, they don't judge.
+
+**Choose 3–8 spots**, most important first:
+- **Business rules in `domain/`:** US eligibility, tech roles, relevance, reposts, age, skills, resume interpretation and the match score. Formulas, thresholds and their edge cases.
+- **Orchestration in `usecase/`:** batching and paging, cache keys and `searchCacheVersion`, locking, and where scores are applied.
+- **The boundary:** request validation, error-to-status mapping and DTO shape in `adapter/httpapi/` (the API contract).
+- **Data and I/O:** SQLite schema and queries, board clients and the outbound allowlist, file parsing limits, startup resets in `cmd/jobboard`.
+- Anything a reviewer must understand to approve the PR safely.
+
+Skip mechanical changes: renames, formatting, docs, test boilerplate, `go.sum`/`package-lock.json` and generated files. A small PR may need only one or two highlights; never pad.
+
+**Write each comment** as:
+
+```
+<!-- claude-highlight -->
+📌 **Key change: <short title>**
+<1–3 sentences: what this code does, why it matters, and what to check.>
+```
+
+If a finding from step 3 is on the same lines, say so in one clause ("see finding 2 in the review summary") rather than repeating it.
+
+**Anchor** each comment on a line that is in the PR diff, on the new side (`"side": "RIGHT"`, `line` = the line number in the new file, read from the `@@` hunk headers of `gh pr diff`). For a block, add `start_line`. A line outside the diff makes GitHub reject the whole review with HTTP 422: re-check the line numbers and retry.
+
+**Re-reviews add only new highlights.** Skip a spot when a highlight with the same path and title already exists:
+
+```bash
+PR=$(gh pr view --json number --jq .number)
+SHA=$(gh pr view "$PR" --json headRefOid --jq .headRefOid)
+# Existing highlights, as "path<TAB>title line", to skip:
+gh api "repos/{owner}/{repo}/pulls/$PR/comments" --paginate \
+  --jq '.[] | select(.body | startswith("<!-- claude-highlight -->")) | "\(.path)\t\(.body | split("\n")[1])"'
+```
+
+**Post them as one review** with `event: "COMMENT"`. Never `APPROVE` or `REQUEST_CHANGES`: the review never decides the merge. Write `<scratchpad>/highlights.json`:
+
+```json
+{
+  "commit_id": "<SHA>",
+  "event": "COMMENT",
+  "body": "<!-- claude-highlight -->\n📌 Key parts of this PR are highlighted inline. Findings are in the review summary comment.",
+  "comments": [
+    { "path": "internal/domain/match.go", "line": 42, "side": "RIGHT",
+      "body": "<!-- claude-highlight -->\n📌 **Key change: <title>**\n<explanation>" }
+  ]
+}
+```
+
+```bash
+gh api -X POST "repos/{owner}/{repo}/pulls/$PR/reviews" --input <scratchpad>/highlights.json >/dev/null
+```
+
+If there are no new spots worth highlighting, post nothing. If no PR exists yet, skip this step; the next review after the PR is opened will post the highlights.
