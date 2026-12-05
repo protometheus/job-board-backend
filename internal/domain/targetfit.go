@@ -61,7 +61,7 @@ var (
 	genericTitle   = regexp.MustCompile(`(?i)\b(?:engineer|engineering|developer|programmer|swe|software|coder|architect)\b`)
 	staffInTitle   = regexp.MustCompile(`(?i)\b(?:staff|principal|distinguished)\b`)
 	seniorInTitle  = regexp.MustCompile(`(?i)\b(?:senior|sr\.?|lead)\b`)
-	juniorInTitle  = regexp.MustCompile(`(?i)\b(?:junior|jr\.?|intern|entry[- ]level|graduate|associate)\b`)
+	juniorInTitle  = regexp.MustCompile(`(?i)\b(?:junior|jr\.?|intern|entry[- ]level|graduate)\b`)
 	midInTitle     = regexp.MustCompile(`(?i)\b(?:mid|mid-level|intermediate)\b|\b(?:ii|2)$`)
 	seniorityRank  = map[string]int{"Junior": 1, "Mid": 2, "Senior": 3, "Staff+": 4}
 	seniorityYears = map[string]int{"Junior": 0, "Mid": 2, "Senior": 5, "Staff+": 8}
