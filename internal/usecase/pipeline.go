@@ -68,7 +68,17 @@ func sortJobs(jobs []domain.RankedJob, key string) {
 		sort.SliceStable(jobs, func(i, k int) bool { return strings.ToLower(jobs[i].Title) < strings.ToLower(jobs[k].Title) })
 	case "company":
 		sort.SliceStable(jobs, func(i, k int) bool { return strings.ToLower(jobs[i].Company) < strings.ToLower(jobs[k].Company) })
+	case "match":
+		sort.SliceStable(jobs, func(i, k int) bool { return matchScore(jobs[i]) > matchScore(jobs[k]) })
 	}
+}
+
+// matchScore orders unscored jobs after every scored one.
+func matchScore(j domain.RankedJob) int {
+	if j.Match == nil {
+		return -1
+	}
+	return j.Match.Score
 }
 
 func uniqueKnown(ids []string, known map[string]JobSource) []string {

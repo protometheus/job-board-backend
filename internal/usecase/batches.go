@@ -107,7 +107,7 @@ type visibleJobs struct {
 	sources []SourceStatus // counts reflect the jobs shown
 }
 
-func (s *BoardSearch) visible(r searchResult, maxDays *int, sortKey string) visibleJobs {
+func (s *BoardSearch) visible(r searchResult, maxDays *int, sortKey string, profile *domain.ResumeProfile) visibleJobs {
 	now := s.now()
 	v := visibleJobs{jobs: []domain.RankedJob{}}
 	shown := map[string]int{}
@@ -126,6 +126,9 @@ func (s *BoardSearch) visible(r searchResult, maxDays *int, sortKey string) visi
 			}
 			shown[c.Source]++
 			v.jobs = append(v.jobs, rj)
+		}
+		if sortKey == "match" {
+			scoreMatches(v.jobs[start:], profile) // the sort needs every score, not just the page's
 		}
 		sortJobs(v.jobs[start:], sortKey)
 	}

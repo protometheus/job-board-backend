@@ -72,7 +72,8 @@ var (
 const maxCommonReqs = 8
 
 // AnalyzeTarget scores how well a resume fits a job title and what to change.
-func AnalyzeTarget(title, resumeText string, p ResumeProfile) TargetReport {
+// It reads only the saved interpretation, so the title can change without a re-upload.
+func AnalyzeTarget(title string, p ResumeProfile) TargetReport {
 	title = strings.Join(strings.Fields(title), " ")
 	r := TargetReport{Title: title, Roles: rolesIn(newTextIndex(title), 1), Seniority: titleSeniority(title)}
 	titleSkills := FindSkills(title)
@@ -85,7 +86,7 @@ func AnalyzeTarget(title, resumeText string, p ResumeProfile) TargetReport {
 		r.Roles = []string{RoleGeneric}
 	}
 	r.Recognized = true
-	r.Requirements = requirements(r, titleSkills, resumeText, p)
+	r.Requirements = requirements(r, titleSkills, p)
 	r.Score = fitScore(r.Requirements)
 	r.Suggestions = suggestions(r, p)
 	return r
@@ -105,7 +106,7 @@ func titleSeniority(title string) string {
 	return ""
 }
 
-func requirements(r TargetReport, titleSkills []SkillHit, text string, p ResumeProfile) []TargetRequirement {
+func requirements(r TargetReport, titleSkills []SkillHit, p ResumeProfile) []TargetRequirement {
 	var out []TargetRequirement
 	seen := map[string]bool{}
 	add := func(req roleReq, kind string) {
@@ -126,7 +127,7 @@ func requirements(r TargetReport, titleSkills []SkillHit, text string, p ResumeP
 	if r.Seniority != "" {
 		out = append(out, seniorityRequirement(r.Seniority, p))
 	}
-	out = append(out, TargetRequirement{Label: "Role named in resume", Kind: ReqWording, Met: wordingMet(r.Title, r.Roles, text),
+	out = append(out, TargetRequirement{Label: "Role named in resume", Kind: ReqWording, Met: wordingMet(r.Title, r.Roles, p.Wording),
 		Have: []string{}, Options: []string{}})
 	commons := 0
 	for _, role := range r.Roles {
@@ -168,34 +169,6 @@ func seniorityRequirement(level string, p ResumeProfile) TargetRequirement {
 		tr.Have = append(tr.Have, p.Seniority)
 	}
 	return tr
-}
-
-// wordingMet reports whether the resume names the role the way postings do:
-// a family's phrase ("frontend"), or for a general title the title itself
-// without level words ("Software Engineer"), since words like "engineer"
-// appear in nearly every resume.
-func wordingMet(title string, roles []string, text string) bool {
-	t := newTextIndex(text)
-	for _, role := range roles {
-		if role == RoleGeneric {
-			core := strings.Join(strings.Fields(levelWords.ReplaceAllString(title, " ")), " ")
-			if core != "" && strings.Contains(strings.ToLower(text), strings.ToLower(core)) {
-				return true
-			}
-			continue
-		}
-		for _, f := range roleFamilies {
-			if f.name != role {
-				continue
-			}
-			for _, a := range f.phrases {
-				if t.count(a) > 0 {
-					return true
-				}
-			}
-		}
-	}
-	return false
 }
 
 func fitScore(reqs []TargetRequirement) int {

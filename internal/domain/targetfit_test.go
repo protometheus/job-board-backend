@@ -32,7 +32,7 @@ func TestRoleProfilesUseCatalogSkills(t *testing.T) {
 
 func TestAnalyzeTargetBackendFit(t *testing.T) {
 	p := InterpretResume(atsResume)
-	r := AnalyzeTarget("  Senior   Backend Engineer ", atsResume, p)
+	r := AnalyzeTarget("  Senior   Backend Engineer ", p)
 	if !r.Recognized || r.Title != "Senior Backend Engineer" || r.Seniority != "Senior" || strings.Join(r.Roles, ",") != RoleBackend {
 		t.Fatalf("report %+v", r)
 	}
@@ -59,7 +59,7 @@ func TestAnalyzeTargetBackendFit(t *testing.T) {
 func TestAnalyzeTargetGaps(t *testing.T) {
 	text := "Python developer. 2 years building Django apps on PostgreSQL."
 	p := InterpretResume(text)
-	r := AnalyzeTarget("Senior React Engineer", text, p)
+	r := AnalyzeTarget("Senior React Engineer", p)
 	if strings.Join(r.Roles, ",") != RoleGeneric {
 		t.Errorf("roles %v", r.Roles)
 	}
@@ -93,7 +93,7 @@ func rank(p string) int { return map[string]int{PriorityHigh: 0, PriorityMedium:
 
 func TestAnalyzeTargetWordingAndMissingCore(t *testing.T) {
 	text := "Engineer. I build things with Python and AWS."
-	r := AnalyzeTarget("Frontend Developer", text, InterpretResume(text))
+	r := AnalyzeTarget("Frontend Developer", InterpretResume(text))
 	if q, _ := reqByLabel(r, "Role named in resume"); q.Met {
 		t.Error("the resume never says frontend")
 	}
@@ -113,17 +113,17 @@ func TestAnalyzeTargetWordingAndMissingCore(t *testing.T) {
 }
 
 func TestAnalyzeTargetUnrecognized(t *testing.T) {
-	r := AnalyzeTarget("Barista", atsResume, InterpretResume(atsResume))
+	r := AnalyzeTarget("Barista", InterpretResume(atsResume))
 	if r.Recognized || r.Score != 0 || len(r.Suggestions) != 1 || len(r.Requirements) != 0 {
 		t.Fatalf("%+v", r)
 	}
 }
 
 func TestGenericWordingNeedsTheTitle(t *testing.T) {
-	if wordingMet("Senior Software Engineer", []string{RoleGeneric}, "Engineer who builds software in Go.") {
+	if wordingMet("Senior Software Engineer", []string{RoleGeneric}, wordingOf("Engineer who builds software in Go.")) {
 		t.Error("scattered words must not count as the title")
 	}
-	if !wordingMet("Senior Software Engineer II", []string{RoleGeneric}, "SOFTWARE ENGINEER at Acme, 2019 - 2024") {
+	if !wordingMet("Senior Software Engineer II", []string{RoleGeneric}, wordingOf("SOFTWARE ENGINEER at Acme, 2019 - 2024")) {
 		t.Error("the title without level words should count")
 	}
 	if titleSeniority("Associate Architect") == "Junior" {

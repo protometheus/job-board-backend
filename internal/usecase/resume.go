@@ -72,7 +72,7 @@ func (s *ResumeService) Upload(ctx context.Context, filename string, content []b
 	report, view := domain.AnalyzeATS(ex.Text, ex.Facts, len(profile.Skills))
 	profile.ATS = report
 	if targetRole != "" {
-		fit := domain.AnalyzeTarget(targetRole, ex.Text, profile)
+		fit := domain.AnalyzeTarget(targetRole, profile)
 		profile.Target = &fit
 	}
 	r := StoredResume{Filename: filename, UploadedAt: s.now(), InterpreterVersion: domain.InterpreterVersion, Profile: profile}
@@ -81,6 +81,25 @@ func (s *ResumeService) Upload(ctx context.Context, filename string, content []b
 	}
 	s.log.Info("resume interpreted", "skills", len(profile.Skills), "roles", strings.Join(profile.Roles, ","), "atsScore", report.Score)
 	return r, view, nil
+}
+
+// Retarget scores the saved resume against a new job title, or clears the
+// target when title is empty. It needs no file: the fit reads only the saved
+// interpretation. ok is false when no resume is saved.
+func (s *ResumeService) Retarget(ctx context.Context, title string) (StoredResume, bool, error) {
+	r, ok, err := s.store.Load(ctx)
+	if err != nil || !ok {
+		return StoredResume{}, false, err
+	}
+	r.Profile.Target = nil
+	if title != "" {
+		fit := domain.AnalyzeTarget(title, r.Profile)
+		r.Profile.Target = &fit
+	}
+	if err := s.store.Save(ctx, r); err != nil {
+		return StoredResume{}, false, fmt.Errorf("saving resume: %w", err)
+	}
+	return r, true, nil
 }
 
 // Get returns the saved interpretation; ok is false when there is none.
@@ -96,23 +115,32 @@ func (s *ResumeService) Delete(ctx context.Context) (bool, error) {
 // IsStale reports whether a saved interpretation predates the current rules.
 func IsStale(r StoredResume) bool { return r.InterpreterVersion < domain.InterpreterVersion }
 
-// scoreMatches sets each job's match with the saved resume. Scores are
-// computed per page, after the cache, so a new resume never forces a refetch.
-// A storage error only drops the scores; the search still succeeds.
-func (s *BoardSearch) scoreMatches(ctx context.Context, jobs []domain.RankedJob) {
-	if s.resumes == nil || len(jobs) == 0 {
-		return
+// resumeProfile returns the saved resume's profile, or nil when there is none.
+// A storage error only drops match scores; the search still succeeds.
+func (s *BoardSearch) resumeProfile(ctx context.Context) *domain.ResumeProfile {
+	if s.resumes == nil {
+		return nil
 	}
 	r, ok, err := s.resumes.Load(ctx)
 	if err != nil {
 		s.log.Warn("loading resume for match scores failed", "err", err)
-		return
+		return nil
 	}
 	if !ok {
+		return nil
+	}
+	return &r.Profile
+}
+
+// scoreMatches sets each job's match with the resume profile. Scores are
+// computed after the cache (per page, or per segment for the "match" sort),
+// so a new resume never forces a refetch.
+func scoreMatches(jobs []domain.RankedJob, p *domain.ResumeProfile) {
+	if p == nil {
 		return
 	}
 	for i := range jobs {
-		if m, ok := domain.MatchJob(jobs[i].Job, r.Profile); ok {
+		if m, ok := domain.MatchJob(jobs[i].Job, *p); ok {
 			jobs[i].Match = &m
 		}
 	}

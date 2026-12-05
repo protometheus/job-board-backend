@@ -20,6 +20,7 @@ import (
 type ResumeManager interface {
 	Upload(ctx context.Context, filename string, content []byte, targetRole string) (usecase.StoredResume, domain.ATSView, error)
 	Get(ctx context.Context) (usecase.StoredResume, bool, error)
+	Retarget(ctx context.Context, title string) (usecase.StoredResume, bool, error)
 	Delete(ctx context.Context) (bool, error)
 }
 
@@ -33,6 +34,7 @@ const maxFilenameRunes = 200
 func registerResumeRoutes(mux *http.ServeMux, h *handler) {
 	mux.HandleFunc("GET /api/resume", h.getResume)
 	mux.HandleFunc("PUT /api/resume", h.uploadResume)
+	mux.HandleFunc("PUT /api/resume/target", h.retargetResume)
 	mux.HandleFunc("DELETE /api/resume", h.deleteResume)
 }
 
@@ -121,6 +123,38 @@ func (h *handler) uploadResume(w http.ResponseWriter, r *http.Request) {
 	}
 	// The parsed text and contact values go out once, here; they're never stored.
 	writeJSON(w, http.StatusOK, presentResume(saved, &view))
+}
+
+// retargetResume: PUT /api/resume/target with JSON {targetRole}. Scores the
+// saved resume against a new job title without a re-upload; an empty title
+// clears the target. 404 when no resume is saved.
+func (h *handler) retargetResume(w http.ResponseWriter, r *http.Request) {
+	body, ok := readJSONBody(w, r, maxBodyBytes)
+	if !ok {
+		return
+	}
+	var req struct {
+		TargetRole string `json:"targetRole"`
+	}
+	if err := json.Unmarshal(body, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "Invalid JSON")
+		return
+	}
+	target := strings.TrimSpace(req.TargetRole)
+	if !validTargetRole(target) {
+		writeError(w, http.StatusBadRequest, "targetRole must be a job title of at most 100 characters")
+		return
+	}
+	saved, found, err := h.resumes.Retarget(r.Context(), target)
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	if !found {
+		writeError(w, http.StatusNotFound, "No resume uploaded")
+		return
+	}
+	writeJSON(w, http.StatusOK, presentResume(saved, nil))
 }
 
 // deleteResume: DELETE /api/resume (JSON body "{}", like every state change).
