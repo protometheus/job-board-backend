@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/protometheus/claude-poc-backend/internal/usecase"
+	"github.com/protometheus/job-board-backend/internal/usecase"
 )
 
 // makePDF builds a one-page PDF whose page content is the given stream,

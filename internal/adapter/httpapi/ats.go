@@ -1,6 +1,6 @@
 package httpapi
 
-import "github.com/protometheus/claude-poc-backend/internal/domain"
+import "github.com/protometheus/job-board-backend/internal/domain"
 
 // ATS report DTOs. Contact values come only from the upload's transient view;
 // a stored report says whether each field was found, never what it was.

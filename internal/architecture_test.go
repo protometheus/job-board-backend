@@ -19,7 +19,7 @@ import (
 	"testing"
 )
 
-const module = "github.com/protometheus/claude-poc-backend/"
+const module = "github.com/protometheus/job-board-backend/"
 
 // allowed maps a layer (path prefix under internal/) to the internal layers it may import.
 var allowed = map[string][]string{

@@ -1,6 +1,6 @@
-# claude-poc-backend
+# job-board-backend
 
-The **Job Boards API** for the [`claude-poc`](https://github.com/protometheus/claude-poc) web app: a local-only Go service that searches public job boards and returns **US-eligible, remote-friendly tech jobs with descriptions**.
+The **Job Boards API** for the [`job-board-frontend`](https://github.com/protometheus/job-board-frontend) web app: a local-only Go service that searches public job boards and returns **US-eligible, remote-friendly tech jobs with descriptions**.
 
 - **Boards:** Remote OK, Himalayas, Jobicy, We Work Remotely and HN "Who is hiring?".
   - None need an account or API key, and every job links back to its original posting.

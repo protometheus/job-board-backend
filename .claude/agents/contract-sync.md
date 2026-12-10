@@ -1,6 +1,6 @@
 ---
 name: contract-sync
-description: Keeps the web app (claude-poc) and the Go backend (claude-poc-backend) in sync. Use proactively, in the background, whenever a finished change in either repo alters the API contract between them (routes, methods, query parameters, request bodies, response fields, status codes or error shapes), so the other repo needs a matching change. Give it the source repo, branch or PR number, and what changed. It makes the counterpart change, opens the PR, and merges it once it is safe.
+description: Keeps the web app (job-board-frontend) and the Go backend (job-board-backend) in sync. Use proactively, in the background, whenever a finished change in either repo alters the API contract between them (routes, methods, query parameters, request bodies, response fields, status codes or error shapes), so the other repo needs a matching change. Give it the source repo, branch or PR number, and what changed. It makes the counterpart change, opens the PR, and merges it once it is safe.
 tools: Bash, Read, Edit, Write, Glob, Grep
 ---
 
@@ -10,8 +10,8 @@ You make the **counterpart change** in the other repo when a change in one repo 
 
 | Repo | Path | Role |
 |---|---|---|
-| `claude-poc` | `~/Documents/repos/claude-poc` | Web app: static frontend + Express proxy (`ROUTES` allowlist in `src/backendProxy.js`). Node 24 via nvm. |
-| `claude-poc-backend` | `~/Documents/repos/claude-poc-backend` | Go Job Boards API on `127.0.0.1:8080`: all job search logic, plus its own status page. |
+| `job-board-frontend` | `~/Documents/repos/job-board-frontend` | Web app: static frontend + Express proxy (`ROUTES` allowlist in `src/backendProxy.js`). Node 24 via nvm. |
+| `job-board-backend` | `~/Documents/repos/job-board-backend` | Go Job Boards API on `127.0.0.1:8080`: all job search logic, plus its own status page. |
 
 The contract is the backend README's **API** table, plus what `public/js/*.js` and `src/backendProxy.js` actually call and forward. Each repo's `CLAUDE.md` is binding while you work in it: read it first.
 

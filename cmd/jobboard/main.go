@@ -17,12 +17,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/protometheus/claude-poc-backend/internal/adapter/boards"
-	"github.com/protometheus/claude-poc-backend/internal/adapter/httpapi"
-	"github.com/protometheus/claude-poc-backend/internal/adapter/resumetext"
-	"github.com/protometheus/claude-poc-backend/internal/adapter/storage/sqlite"
-	"github.com/protometheus/claude-poc-backend/internal/config"
-	"github.com/protometheus/claude-poc-backend/internal/usecase"
+	"github.com/protometheus/job-board-backend/internal/adapter/boards"
+	"github.com/protometheus/job-board-backend/internal/adapter/httpapi"
+	"github.com/protometheus/job-board-backend/internal/adapter/resumetext"
+	"github.com/protometheus/job-board-backend/internal/adapter/storage/sqlite"
+	"github.com/protometheus/job-board-backend/internal/config"
+	"github.com/protometheus/job-board-backend/internal/usecase"
 )
 
 const historyRetention = 180 * 24 * time.Hour

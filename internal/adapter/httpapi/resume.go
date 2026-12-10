@@ -12,8 +12,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/protometheus/claude-poc-backend/internal/domain"
-	"github.com/protometheus/claude-poc-backend/internal/usecase"
+	"github.com/protometheus/job-board-backend/internal/domain"
+	"github.com/protometheus/job-board-backend/internal/usecase"
 )
 
 // ResumeManager is what the HTTP layer needs from the resume use case.

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/protometheus/claude-poc-backend/internal/domain"
-	"github.com/protometheus/claude-poc-backend/internal/usecase"
+	"github.com/protometheus/job-board-backend/internal/domain"
+	"github.com/protometheus/job-board-backend/internal/usecase"
 )
 
 const (

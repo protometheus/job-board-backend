@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/protometheus/claude-poc-backend/internal/domain"
+	"github.com/protometheus/job-board-backend/internal/domain"
 )
 
 // Hacker News "Ask HN: Who is hiring?" (monthly thread) via the public Algolia

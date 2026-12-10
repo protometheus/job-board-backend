@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/protometheus/claude-poc-backend/internal/domain"
+	"github.com/protometheus/job-board-backend/internal/domain"
 )
 
 // Boards published as RSS feeds (filtered locally). A board may publish

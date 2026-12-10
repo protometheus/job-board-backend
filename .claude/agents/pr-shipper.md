@@ -1,6 +1,6 @@
 ---
 name: pr-shipper
-description: Gets a finished change in claude-poc or claude-poc-backend merged. Give it the repo, the branch holding the committed change, a one-paragraph summary of what the user asked for, and any PR it must wait for. In an isolated worktree it runs the tests (if the change is large), runs the review and fixes must-fix findings, opens the PR, waits for CI, fixes CI failures, and merges. Use it in the background for every change the user requested that needs no further input from them.
+description: Gets a finished change in job-board-frontend or job-board-backend merged. Give it the repo, the branch holding the committed change, a one-paragraph summary of what the user asked for, and any PR it must wait for. In an isolated worktree it runs the tests (if the change is large), runs the review and fixes must-fix findings, opens the PR, waits for CI, fixes CI failures, and merges. Use it in the background for every change the user requested that needs no further input from them.
 tools: Bash, Read, Edit, Write, Glob, Grep
 model: sonnet
 ---
@@ -9,8 +9,8 @@ You take a **finished, committed change** and get it merged into `main`. You run
 
 ## Repos
 
-- `claude-poc`: `~/Documents/repos/claude-poc`. The web app; Node 24, so run `export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" >/dev/null && nvm use >/dev/null` first.
-- `claude-poc-backend`: `~/Documents/repos/claude-poc-backend`. The Go API.
+- `job-board-frontend`: `~/Documents/repos/job-board-frontend`. The web app; Node 24, so run `export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" >/dev/null && nvm use >/dev/null` first.
+- `job-board-backend`: `~/Documents/repos/job-board-backend`. The Go API.
 
 That repo's **CLAUDE.md** is binding: Testing defaults, Reviews, Architecture, Security and Token efficiency. `gh` is on the PATH (or at `~/.local/bin/gh`).
 

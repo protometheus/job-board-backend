@@ -7,7 +7,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/protometheus/claude-poc-backend/internal/domain"
+	"github.com/protometheus/job-board-backend/internal/domain"
 )
 
 // JobSource is one job board. Adapters fetch, sanitize and normalize the

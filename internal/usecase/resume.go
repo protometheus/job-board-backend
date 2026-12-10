@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/protometheus/claude-poc-backend/internal/domain"
+	"github.com/protometheus/job-board-backend/internal/domain"
 )
 
 // Resume errors, mapped to client messages by the HTTP adapter.

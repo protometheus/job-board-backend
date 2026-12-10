@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/protometheus/claude-poc-backend/internal/domain"
+	"github.com/protometheus/job-board-backend/internal/domain"
 )
 
 // BoardActivity is what the service has seen from one board since it started.
