@@ -92,6 +92,10 @@ func TestHeadingKind(t *testing.T) {
 		{"Responsibilities:", sectionPlain, true},
 		{"• Must have Go experience", 0, false},
 		{"About the role", 0, false},
+		{"Experience with Rust is a bonus", 0, false},
+		{"We offer great benefits", 0, false},
+		{"Perks & Benefits", sectionSkip, true},
+		{"What we offer in benefits:", sectionSkip, true},
 		{"You will build services in Go with PostgreSQL and Kafka every day.", 0, false},
 	}
 	for _, c := range cases {
@@ -102,7 +106,7 @@ func TestHeadingKind(t *testing.T) {
 }
 
 func TestMatchJobSections(t *testing.T) {
-	job := Job{Title: "Backend Engineer", Description: "We build payments.\n\nRequirements:\n• 5+ years with Go\n• PostgreSQL\n\n" +
+	job := Job{Title: "Backend Engineer", Description: "We build payments.\n\nRequirements:\n• 5+ years with Go\nFintech experience is a bonus\n• PostgreSQL\n\n" +
 		"Nice to have:\n• Kafka\n• Go tooling\n\nBenefits\n• Terraform training\n\nResponsibilities:\n• Docker"}
 	m, ok := MatchJob(job, profileWith([]string{RoleBackend}, "Go", "Kafka"))
 	if !ok {

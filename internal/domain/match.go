@@ -166,6 +166,7 @@ func levelFit(job, resume string) (fit string, gap int) {
 	}
 	return LevelMatch, 0
 }
+
 func roleFit(jobRoles, resumeRoles []string, coverage float64) float64 {
 	if len(jobRoles) == 0 || len(resumeRoles) == 0 {
 		return coverage

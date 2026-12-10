@@ -10,7 +10,10 @@ import (
 // it matters, so the match weighs each skill by the section it appears in.
 //
 //   - A heading is a short line (at most headingMaxWords words, not a bullet)
-//     that starts or ends with a known phrase, or any short line ending in ":".
+//     that starts with a known phrase, or ends with one when it ends in ":" or
+//     has at most suffixMaxWords words ("Minimum Qualifications", "Perks &
+//     Benefits", but not "Experience with Rust is a bonus"), or any short
+//     line ending in ":".
 //     Phrases are checked preferred first, then skip, then required, so
 //     "Preferred Qualifications" is preferred, not required.
 //   - Required ("Requirements", "Qualifications", "What you'll need", "Must
@@ -33,6 +36,7 @@ const (
 	plainWeight     = 1.0
 	preferredWeight = 0.5
 	headingMaxWords = 6
+	suffixMaxWords  = 3
 )
 
 type sectionKind int
@@ -92,12 +96,13 @@ func headingKind(line string) (sectionKind, bool) {
 	}
 	colon := strings.HasSuffix(strings.TrimRight(low, " *"), ":")
 	h := strings.Trim(low, " #*:-–")
-	if h == "" || len(strings.Fields(h)) > headingMaxWords {
+	words := strings.Fields(h)
+	if h == "" || len(words) > headingMaxWords {
 		return 0, false
 	}
 	for _, g := range sectionPhrases {
 		for _, p := range g.phrases {
-			if h == p || strings.HasPrefix(h, p+" ") || strings.HasSuffix(h, " "+p) {
+			if h == p || strings.HasPrefix(h, p+" ") || (strings.HasSuffix(h, " "+p) && (colon || len(words) <= suffixMaxWords)) {
 				return g.kind, true
 			}
 		}
