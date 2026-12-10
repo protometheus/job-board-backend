@@ -29,6 +29,10 @@ The **Job Boards API** for the [`job-board-frontend`](https://github.com/protome
 
 ## Run
 
+This service has no job search page of its own; the web interface is [`job-board-frontend`](https://github.com/protometheus/job-board-frontend). To run the whole app, run `npm run services:start` in `job-board-frontend`, which builds and starts this service too (from `../job-board-backend`, or `BACKEND_DIR`). See that repo's README for setup.
+
+To run this service alone:
+
 ```bash
 go run ./cmd/jobboard        # → http://127.0.0.1:8080  (status page: http://127.0.0.1:8080/status)
 ```
