@@ -10,9 +10,11 @@ import (
 // strength of the resume skill behind it (strengthCredit).
 //
 //   - Strong (1): named in the Experience or Projects section, so it was used.
-//   - Normal (0.85): named only elsewhere, typically a Skills list. Skills the
-//     user adds by hand are normal too.
-//   - Weak (0.5): named only after a "familiar with", "exposure to", "basic
+//   - Normal (1): named only elsewhere, typically a Skills list. Skills the
+//     user adds by hand are normal too. Listing a skill is no weaker evidence
+//     than using it in a bullet, so it earns full credit; the strength is
+//     still recorded so the UI can show where a skill came from.
+//   - Weak (0.6): named only after a "familiar with", "exposure to", "basic
 //     knowledge of", "currently learning" phrase (to the end of that line), on
 //     a line starting "Familiar", "Exposure", "Basic", "Beginner" or "Learning",
 //     or in the lines under a bare "Familiar with:" line up to a blank line or
@@ -30,7 +32,7 @@ const (
 	StrengthWeak   = "weak"
 )
 
-var strengthCredits = map[string]float64{StrengthStrong: 1, StrengthNormal: 0.85, StrengthWeak: 0.5}
+var strengthCredits = map[string]float64{StrengthStrong: 1, StrengthNormal: 1, StrengthWeak: 0.6}
 
 // strengthCredit is the share of a job skill's weight a resume skill of this
 // strength earns; unknown strength earns it all.
