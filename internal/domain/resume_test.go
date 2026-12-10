@@ -95,3 +95,32 @@ func TestSeniority(t *testing.T) {
 		}
 	}
 }
+
+func TestSkillStrengths(t *testing.T) {
+	text := "Pat Example\nSummary\nBackend engineer working in Java.\n\nExperience\n- Built Go services with PostgreSQL.\n" +
+		"- Basic knowledge of Terraform.\n\nSkills: Go, Kafka, Redis\nFamiliar with: Rust, Elixir\nExposure to:\nScala, Haskell\n\nDocker"
+	p := InterpretResume(text)
+	want := map[string]string{"Go": StrengthStrong, "PostgreSQL": StrengthStrong, "Java": StrengthNormal, "Kafka": StrengthNormal,
+		"Redis": StrengthNormal, "Docker": StrengthNormal, "Terraform": StrengthWeak, "Rust": StrengthWeak, "Elixir": StrengthWeak,
+		"Scala": StrengthWeak, "Haskell": StrengthWeak}
+	got := map[string]string{}
+	for _, s := range p.Skills {
+		got[s.Name] = s.Strength
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("strengths %v, want %v", got, want)
+	}
+	// Without an Experience or Projects heading, text outside Skills is strong.
+	p = InterpretResume("Built Go services.\nSkills: Kafka\nFamiliar with Rust")
+	got = map[string]string{}
+	for _, s := range p.Skills {
+		got[s.Name] = s.Strength
+	}
+	if want := map[string]string{"Go": StrengthStrong, "Kafka": StrengthNormal, "Rust": StrengthWeak}; !reflect.DeepEqual(got, want) {
+		t.Errorf("no headings: %v, want %v", got, want)
+	}
+	// Deep and machine learning aren't a "learning" marker mid-line.
+	if s := InterpretResume("Experience\nTrained deep learning models in PyTorch.").Skills; len(s) == 0 || s[0].Strength != StrengthStrong {
+		t.Errorf("deep learning: %+v", s)
+	}
+}

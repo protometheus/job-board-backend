@@ -8,7 +8,8 @@ func TestEditSkills(t *testing.T) {
 	if !ok || bad != "" {
 		t.Fatalf("ok %v, bad %q", ok, bad)
 	}
-	if len(out.Skills) != 2 || out.Skills[0].Mentions != 3 || out.Skills[1].Name != "Kubernetes" || out.Skills[1].Mentions != 1 {
+	if len(out.Skills) != 2 || out.Skills[0].Mentions != 3 || out.Skills[1].Name != "Kubernetes" || out.Skills[1].Mentions != 1 ||
+		out.Skills[1].Strength != StrengthNormal {
 		t.Fatalf("skills %+v (Go kept with its mentions, Java removed, Kubernetes added)", out.Skills)
 	}
 	if len(p.Skills) != 2 || p.Skills[1].Name != "Java" {

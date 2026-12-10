@@ -148,3 +148,60 @@ var skillCatalog = []skillDef{
 	{"Figma", CatDesign, []string{"figma"}},
 	{"UX research", CatDesign, []string{"ux research", "user research", "usability testing"}},
 }
+
+// Related skills policy: which skills count for one another when matching a
+// resume to a job (see match.go). Both lists name catalog skills only, and are
+// kept short and conservative: a pair belongs here only when a hiring manager
+// would usually accept one for the other.
+//
+//   - Substitute groups: interchangeable tools of one kind. A job skill the
+//     resume lacks earns substituteCredit of its weight when the resume lists
+//     another skill of its group. It stays in the match's missing list and is
+//     also reported as related ("MySQL via PostgreSQL").
+//   - Implied skills: using the key skill means using the implied ones too
+//     (Next.js is React; Django is Python). The implied skill counts as the
+//     resume's own, with the key skill's strength, and is matched. One step
+//     only: implications don't chain.
+
+var substituteGroups = [][]string{
+	{"PostgreSQL", "MySQL"}, // MariaDB is a MySQL alias in the catalog
+	{"AWS", "GCP", "Azure"},
+	{"React", "Vue", "Angular", "Svelte"},
+	{"Jenkins", "GitHub Actions"},
+	{"Kafka", "RabbitMQ"},
+	{"Snowflake", "BigQuery"},
+	{"Tableau", "Power BI"},
+	{"PyTorch", "TensorFlow"},
+	{"Cypress", "Selenium", "Playwright"},
+}
+
+var impliedSkills = map[string][]string{
+	"Next.js":    {"React"},
+	"TypeScript": {"JavaScript"},
+	"Express":    {"Node.js"},
+	"Django":     {"Python"},
+	"Flask":      {"Python"},
+	"FastAPI":    {"Python"},
+	"Spring":     {"Java"},
+	"Rails":      {"Ruby"},
+	"SwiftUI":    {"Swift"},
+}
+
+// substitutesOf lists the other skills in name's substitute group, in group order.
+func substitutesOf(name string) []string {
+	for _, g := range substituteGroups {
+		for _, n := range g {
+			if n != name {
+				continue
+			}
+			var out []string
+			for _, o := range g {
+				if o != name {
+					out = append(out, o)
+				}
+			}
+			return out
+		}
+	}
+	return nil
+}

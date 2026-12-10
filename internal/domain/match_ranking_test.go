@@ -1,6 +1,9 @@
 package domain
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // Ranking fixtures: made-up resumes and postings, checked for relative order
 // and rough bands rather than exact scores, so policy tweaks can move numbers
@@ -71,13 +74,23 @@ var rankingJobs = map[string]Job{
 		Description: "Build dashboards in Tableau and Power BI. Write SQL and some Python."},
 	"seniorAnalyst": {Title: "Senior Data Analyst", Tags: []string{"sql"},
 		Description: "Build dashboards for the business.\n\nQualifications:\n• 5+ years of SQL\n• Tableau and Power BI\n• Python"},
+	// Substitutes: the Go posting with MySQL, GCP and RabbitMQ in place of
+	// PostgreSQL, AWS and Kafka.
+	"goSubstitutes": {Title: "Backend Engineer (Go)", Tags: []string{"golang", "mysql"},
+		Description: "Build payment APIs in Go on Kubernetes and GCP. You'll work with MySQL, Redis and RabbitMQ."},
 	"juniorReact": {Title: "Junior Frontend Developer", Tags: []string{"react", "typescript"},
 		Description: "Build our web app in React, TypeScript and Next.js. CSS and Jest experience."},
 }
 
 func rankingResumes() map[string]ResumeProfile {
+	// The Go resume with Kafka and Redis moved out of its experience: Kafka
+	// only under "Familiar with", Redis only in the skills list.
+	faint := strings.NewReplacer("- Kafka consumers for ledger events; CI/CD", "- Ledger events; CI/CD",
+		" with PostgreSQL and Redis.", " with PostgreSQL.", "Kafka, Python", "Python").Replace(fixtureGoBackend) +
+		"\nFamiliar with: Kafka"
 	return map[string]ResumeProfile{
 		"goBackend":     InterpretResume(fixtureGoBackend),
+		"goFaint":       InterpretResume(faint),
 		"reactSenior":   InterpretResume(fixtureReactSenior),
 		"juniorAnalyst": InterpretResume(fixtureJuniorAnalyst),
 	}
@@ -112,6 +125,10 @@ func TestMatchRankingOrder(t *testing.T) {
 		{"juniorAnalyst", "analyst", "staffAnalyst"},
 		{"juniorAnalyst", "analyst", "seniorAnalyst"},
 		{"reactSenior", "react", "juniorReact"},
+		// Substitute credit: a near-match beats unrelated jobs but not the exact one.
+		{"goBackend", "goBackend", "goSubstitutes"},
+		{"goBackend", "goSubstitutes", "javaBackend"},
+		{"goBackend", "goSubstitutes", "react"},
 	}
 	for _, c := range cases {
 		p := resumes[c.resume]
@@ -140,6 +157,10 @@ func TestMatchRankingBands(t *testing.T) {
 		{"goBackend", "goPreferred", 0, 45},
 		{"goBackend", "goWithAbout", 85, 100},
 		{"juniorAnalyst", "staffAnalyst", 75, 95},
+		// Substitutes earn half credit; implied skills (Next.js → React) full.
+		{"goBackend", "goSubstitutes", 60, 84},
+		{"goBackend", "javaBackend", 20, 50},
+		{"goFaint", "goBackend", 80, 96},
 	}
 	for _, c := range cases {
 		s := rankScore(t, resumes[c.resume], c.job)
@@ -147,5 +168,24 @@ func TestMatchRankingBands(t *testing.T) {
 		if s < c.min || s > c.max {
 			t.Errorf("%s on %s: score %d, want %d–%d", c.resume, c.job, s, c.min, c.max)
 		}
+	}
+}
+
+// A skill used in experience counts more than one only listed, and much more
+// than one the resume is only familiar with.
+func TestMatchRankingStrength(t *testing.T) {
+	resumes := rankingResumes()
+	strong, faint := resumes["goBackend"], resumes["goFaint"]
+	for _, c := range []struct{ name, want string }{{"Kafka", StrengthWeak}, {"Redis", StrengthNormal}, {"Go", StrengthStrong}} {
+		for _, s := range faint.Skills {
+			if s.Name == c.name && s.Strength != c.want {
+				t.Errorf("faint resume: %s is %s, want %s", c.name, s.Strength, c.want)
+			}
+		}
+	}
+	s, f := rankScore(t, strong, "goBackend"), rankScore(t, faint, "goBackend")
+	t.Logf("goBackend: experience %d, familiar-with %d", s, f)
+	if s <= f {
+		t.Errorf("experience resume (%d) should score above the familiar-with one (%d)", s, f)
 	}
 }

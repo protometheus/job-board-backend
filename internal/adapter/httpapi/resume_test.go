@@ -180,13 +180,14 @@ func TestResumeRoutesAbsentWithoutManager(t *testing.T) {
 
 func TestSearchPresentsMatch(t *testing.T) {
 	job := domain.RankedJob{Job: domain.Job{ID: "a:1"}, Match: &domain.Match{Score: 72, Matched: []string{"Go"},
-		Required: []string{"Go"}, Level: domain.LevelAbove, YearsRequired: 5}}
+		Required: []string{"Go"}, Level: domain.LevelAbove, YearsRequired: 5,
+		Related: []domain.RelatedSkill{{Skill: "MySQL", Via: "PostgreSQL"}}}}
 	dto := presentJob(job)
 	if dto.Match == nil || dto.Match.Score != 72 || dto.Match.Missing == nil {
 		t.Fatalf("match = %+v", dto.Match)
 	}
 	b, _ := json.Marshal(dto.Match)
-	if want := `"required":["Go"],"preferred":[],"level":"above","yearsRequired":5`; !strings.Contains(string(b), want) {
+	if want := `"required":["Go"],"preferred":[],"level":"above","yearsRequired":5,"related":[{"skill":"MySQL","via":"PostgreSQL"}]`; !strings.Contains(string(b), want) {
 		t.Fatalf("match JSON %s, want %s", b, want)
 	}
 	b, _ = json.Marshal(presentJob(domain.RankedJob{Job: domain.Job{ID: "a:2"}}))

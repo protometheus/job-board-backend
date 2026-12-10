@@ -42,6 +42,15 @@ type matchDTO struct {
 	Preferred     []string `json:"preferred"`
 	Level         string   `json:"level"`
 	YearsRequired int      `json:"yearsRequired"`
+	// Additive: missing job skills credited at half weight through a
+	// substitute the resume has ({ skill: "MySQL", via: "PostgreSQL" }); they
+	// stay in missing.
+	Related []relatedDTO `json:"related"`
+}
+
+type relatedDTO struct {
+	Skill string `json:"skill"`
+	Via   string `json:"via"`
 }
 
 type sourceDTO struct {
@@ -93,7 +102,10 @@ func presentJob(j domain.RankedJob) jobDTO {
 	if j.Match != nil {
 		dto.Match = &matchDTO{Score: j.Match.Score, Matched: nonNil(j.Match.Matched), Missing: nonNil(j.Match.Missing),
 			Required: nonNil(j.Match.Required), Preferred: nonNil(j.Match.Preferred), Level: j.Match.Level,
-			YearsRequired: j.Match.YearsRequired}
+			YearsRequired: j.Match.YearsRequired, Related: []relatedDTO{}}
+		for _, r := range j.Match.Related {
+			dto.Match.Related = append(dto.Match.Related, relatedDTO{Skill: r.Skill, Via: r.Via})
+		}
 	}
 	return dto
 }
@@ -125,6 +137,7 @@ type skillDTO struct {
 	Name     string `json:"name"`
 	Category string `json:"category"`
 	Mentions int    `json:"mentions"`
+	Strength string `json:"strength,omitempty"` // additive: "strong", "normal" or "weak"; absent in the catalog and older profiles
 }
 
 type resumeDTO struct {
@@ -144,7 +157,7 @@ type resumeDTO struct {
 func presentResume(r usecase.StoredResume, view *domain.ATSView) resumeDTO {
 	skills := make([]skillDTO, len(r.Profile.Skills))
 	for i, s := range r.Profile.Skills {
-		skills[i] = skillDTO{Name: s.Name, Category: s.Category, Mentions: s.Mentions}
+		skills[i] = skillDTO{Name: s.Name, Category: s.Category, Mentions: s.Mentions, Strength: s.Strength}
 	}
 	return resumeDTO{Filename: r.Filename, UploadedAt: isoTime(r.UploadedAt), Stale: usecase.IsStale(r), Skills: skills,
 		Categories: domain.SkillCategories, Roles: nonNil(r.Profile.Roles), YearsExperience: r.Profile.YearsExperience,

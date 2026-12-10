@@ -15,7 +15,14 @@ import (
 //     jobsections.go): required 1.5, unlabeled 1, preferred 0.5, and about /
 //     benefits / EEO sections not at all. Without headings every description
 //     skill weighs 1.
-//   - Skill coverage is the weighted share of the job's skills the resume has.
+//   - Skill coverage is the weighted share of the job's skills the resume
+//     covers. A skill the resume has, or has by implication (Next.js → React;
+//     see the related skills policy in skills.go), earns its weight times the
+//     resume skill's strength credit (strong 1, normal 0.85, weak 0.5; see
+//     skillstrength.go) and is matched. A missing skill with a substitute on
+//     the resume (MySQL for PostgreSQL) earns substituteCredit (0.5) of its
+//     weight times the substitute's strength credit; it stays missing and is
+//     also listed as related, with the resume skill it came through.
 //   - Role fit is 1 when the job title's role family is one the resume shows,
 //     0 when both are known and differ, and equals coverage when either is
 //     unknown (so a missing signal neither helps nor hurts).
@@ -35,6 +42,7 @@ import (
 
 const (
 	minJobSkills          = 2
+	substituteCredit      = 0.5
 	coverageShare         = 0.85
 	keySkillScale         = 2
 	levelGapMin           = 2
@@ -54,13 +62,21 @@ var levelRank = map[string]int{"Junior": 0, "Mid": 1, "Senior": 2, "Staff+": 3}
 
 // Match is how a resume fits one job.
 type Match struct {
-	Score         int      // 0–100
-	Matched       []string // job skills the resume has, most important first
-	Missing       []string // job skills the resume lacks, most important first
-	Required      []string // job skills named in a required section, most important first
-	Preferred     []string // job skills named only as nice-to-have, most important first
-	Level         string   // LevelMatch, LevelAbove, LevelBelow, or "" when either level is unknown
-	YearsRequired int      // "N+ years" from the job's required sections; 0 when none
+	Score         int            // 0–100
+	Matched       []string       // job skills the resume has (or implies), most important first
+	Missing       []string       // job skills the resume lacks, most important first
+	Related       []RelatedSkill // missing job skills credited through a substitute, most important first
+	Required      []string       // job skills named in a required section, most important first
+	Preferred     []string       // job skills named only as nice-to-have, most important first
+	Level         string         // LevelMatch, LevelAbove, LevelBelow, or "" when either level is unknown
+	YearsRequired int            // "N+ years" from the job's required sections; 0 when none
+}
+
+// RelatedSkill is a missing job skill credited through a substitute on the
+// resume: Skill "MySQL" via "PostgreSQL".
+type RelatedSkill struct {
+	Skill string
+	Via   string
 }
 
 type jobSkill struct {
@@ -112,15 +128,20 @@ func MatchJob(j Job, p ResumeProfile) (m Match, ok bool) {
 	if len(skills) < minJobSkills {
 		return Match{}, false
 	}
-	m = Match{Matched: []string{}, Missing: []string{}, Required: []string{}, Preferred: []string{}}
+	m = Match{Matched: []string{}, Missing: []string{}, Related: []RelatedSkill{}, Required: []string{}, Preferred: []string{}}
+	own, direct := resumeCredits(p)
 	var have, total float64
 	for _, s := range skills {
 		total += s.weight
-		if p.HasSkill(s.name) {
-			have += s.weight
+		if c, ok := own[s.name]; ok {
+			have += s.weight * c
 			m.Matched = append(m.Matched, s.name)
 		} else {
 			m.Missing = append(m.Missing, s.name)
+			if via, c := bestSubstitute(s.name, direct); via != "" {
+				have += s.weight * substituteCredit * c
+				m.Related = append(m.Related, RelatedSkill{Skill: s.name, Via: via})
+			}
 		}
 		if s.required {
 			m.Required = append(m.Required, s.name)
@@ -147,6 +168,37 @@ func MatchJob(j Job, p ResumeProfile) (m Match, ok bool) {
 	}
 	m.Score = score
 	return m, true
+}
+
+// resumeCredits maps each skill the resume covers to its strength credit:
+// own lists its skills and the ones they imply, direct only its skills.
+func resumeCredits(p ResumeProfile) (own, direct map[string]float64) {
+	own, direct = map[string]float64{}, map[string]float64{}
+	put := func(m map[string]float64, name string, c float64) {
+		if c > m[name] {
+			m[name] = c
+		}
+	}
+	for _, s := range p.Skills {
+		c := strengthCredit(s.Strength)
+		put(own, s.Name, c)
+		put(direct, s.Name, c)
+		for _, imp := range impliedSkills[s.Name] {
+			put(own, imp, c)
+		}
+	}
+	return own, direct
+}
+
+// bestSubstitute picks the resume's strongest substitute for a job skill, or
+// "" when it has none. Ties go to the earlier one in the group.
+func bestSubstitute(name string, direct map[string]float64) (via string, credit float64) {
+	for _, o := range substitutesOf(name) {
+		if c := direct[o]; c > credit {
+			via, credit = o, c
+		}
+	}
+	return via, credit
 }
 
 // levelFit compares a job's level with a resume's; gap is job minus resume in
