@@ -127,11 +127,15 @@ var (
 		"microservices", "backend", "code", "language", "modules", "routines", "and", "or")
 )
 
-// SkillHit is one skill found in a text, with how often it appeared.
+// SkillHit is one skill found in a text, with how often it appeared and, in a
+// resume, how firmly.
 type SkillHit struct {
 	Name     string `json:"name"`
 	Category string `json:"category"`
 	Mentions int    `json:"mentions"`
+	// Additive, resumes only: StrengthStrong, StrengthNormal or StrengthWeak
+	// (see skillstrength.go); empty for job skills and older profiles.
+	Strength string `json:"strength,omitempty"`
 }
 
 // FindSkills lists the catalog skills in text, most-mentioned first.

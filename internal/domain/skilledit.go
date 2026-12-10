@@ -34,7 +34,7 @@ func CatalogSkill(name string) (SkillHit, bool) {
 }
 
 // EditSkills removes and then adds skills by catalog name. Added skills count
-// one mention and go last; ones already listed are left as they are. ok is
+// one mention at normal strength and go last; ones already listed are left as they are. ok is
 // false, and the profile unchanged, when a name isn't in the catalog or the
 // edit would leave no skills (an upload with none is refused too); bad then
 // names the skill, or is "" for an empty result.
@@ -64,7 +64,7 @@ func (p ResumeProfile) EditSkills(add, remove []string) (out ResumeProfile, bad 
 	}
 	for _, s := range adds {
 		if !out.HasSkill(s.Name) {
-			s.Mentions = 1
+			s.Mentions, s.Strength = 1, StrengthNormal
 			out.Skills = append(out.Skills, s)
 		}
 	}

@@ -152,3 +152,62 @@ func TestMatchJobLevelFit(t *testing.T) {
 		}
 	}
 }
+
+func TestRelatedSkillsAreCatalogSkills(t *testing.T) {
+	seen := map[string]bool{}
+	for _, g := range substituteGroups {
+		for _, n := range g {
+			if _, ok := CatalogSkill(n); !ok {
+				t.Errorf("substitute %q is not a catalog skill", n)
+			}
+			if seen[n] {
+				t.Errorf("%q is in two substitute groups", n)
+			}
+			seen[n] = true
+		}
+	}
+	for k, vs := range impliedSkills {
+		for _, n := range append([]string{k}, vs...) {
+			if _, ok := CatalogSkill(n); !ok {
+				t.Errorf("implied skill %q is not a catalog skill", n)
+			}
+		}
+	}
+}
+
+func TestMatchJobRelated(t *testing.T) {
+	job := Job{Title: "Backend Engineer", Description: "Requirements:\n• Go\n• MySQL\n• GCP"}
+	sub := profileWith([]string{RoleBackend}, "Go", "PostgreSQL", "AWS")
+	m, _ := MatchJob(job, sub)
+	want := []RelatedSkill{{"GCP", "AWS"}, {"MySQL", "PostgreSQL"}}
+	if m.Score != 72 || !reflect.DeepEqual(m.Matched, []string{"Go"}) || !reflect.DeepEqual(m.Missing, []string{"GCP", "MySQL"}) ||
+		!reflect.DeepEqual(m.Related, want) { // 85*(1.5+0.75+0.75)/4.5+15 = 71.7
+		t.Errorf("substitutes: %+v", m)
+	}
+	if m, _ := MatchJob(job, profileWith([]string{RoleBackend}, "Go")); m.Score != 43 || len(m.Related) != 0 {
+		t.Errorf("without substitutes: %+v", m)
+	}
+
+	front := Job{Title: "Frontend Engineer", Description: "React and JavaScript."}
+	if m, _ := MatchJob(front, profileWith([]string{RoleFrontend}, "Next.js", "TypeScript")); m.Score != 100 ||
+		!reflect.DeepEqual(m.Matched, []string{"JavaScript", "React"}) {
+		t.Errorf("implied: %+v", m)
+	}
+	// Implied skills don't act as substitutes: Next.js implies React, not Vue.
+	vue := Job{Title: "Frontend Engineer", Description: "Vue and JavaScript."}
+	if m, _ := MatchJob(vue, profileWith(nil, "Next.js", "JavaScript")); len(m.Related) != 0 {
+		t.Errorf("implied substitute: %+v", m.Related)
+	}
+}
+
+func TestMatchJobStrength(t *testing.T) {
+	job := Job{Title: "Backend Engineer", Description: "Go and PostgreSQL."}
+	at := func(strength string) int {
+		p := ResumeProfile{Skills: []SkillHit{{Name: "Go", Strength: strength}, {Name: "PostgreSQL", Strength: strength}}}
+		m, _ := MatchJob(job, p)
+		return m.Score
+	}
+	if s, n, w, old := at(StrengthStrong), at(StrengthNormal), at(StrengthWeak), at(""); s != 100 || n != 85 || w != 50 || old != 100 {
+		t.Errorf("strong %d, normal %d, weak %d, unset %d", s, n, w, old)
+	}
+}

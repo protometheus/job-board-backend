@@ -10,7 +10,7 @@ import (
 
 // InterpreterVersion identifies the rules below. Bump it when the catalog or
 // the interpretation changes, so stored profiles can be flagged as stale.
-const InterpreterVersion = 4
+const InterpreterVersion = 5 // 5: skill strengths
 
 // ResumeProfile is the interpretation of a resume. It holds no resume text.
 type ResumeProfile struct {
@@ -98,6 +98,12 @@ var (
 func InterpretResume(text string) ResumeProfile {
 	t := newTextIndex(text)
 	p := ResumeProfile{Skills: FindSkills(text), Roles: rolesIn(t, 2)}
+	strengths := skillStrengths(text)
+	for i := range p.Skills {
+		if p.Skills[i].Strength = strengths[p.Skills[i].Name]; p.Skills[i].Strength == "" {
+			p.Skills[i].Strength = StrengthNormal // context split a match apart; treat it as listed
+		}
+	}
 	for _, m := range yearsClaim.FindAllStringSubmatch(text, -1) {
 		if n, err := strconv.Atoi(m[1]); err == nil && n <= 50 && n > p.YearsExperience {
 			p.YearsExperience = n

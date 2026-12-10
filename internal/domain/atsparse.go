@@ -163,17 +163,8 @@ func contactOf(text string) map[string]string {
 func sectionsOf(text string) []ATSSection {
 	found := map[string]bool{}
 	for _, line := range strings.Split(text, "\n") {
-		t := strings.ToLower(strings.TrimSpace(strings.Trim(line, " \t:|•*#=-_")))
-		if t == "" {
-			continue
-		}
-		head, _, hasColon := strings.Cut(t, ":")
-		for _, s := range sectionHeadings {
-			for _, h := range s.headings {
-				if t == h || (hasColon && head == h) {
-					found[s.name] = true
-				}
-			}
+		if name, _, ok := sectionHeadingOf(line); ok {
+			found[name] = true
 		}
 	}
 	out := make([]ATSSection, len(sectionHeadings))
@@ -181,6 +172,28 @@ func sectionsOf(text string) []ATSSection {
 		out[i] = ATSSection{Name: s.name, Found: found[s.name]}
 	}
 	return out
+}
+
+// sectionHeadingOf reports which standard section a line heads, if any, and
+// the text after its colon ("Go, Python" for "Skills: Go, Python").
+func sectionHeadingOf(line string) (name, rest string, ok bool) {
+	t := strings.ToLower(strings.TrimSpace(strings.Trim(line, " \t:|•*#=-_")))
+	if t == "" {
+		return "", "", false
+	}
+	head, _, hasColon := strings.Cut(t, ":")
+	for _, s := range sectionHeadings {
+		for _, h := range s.headings {
+			if t == h {
+				return s.name, "", true
+			}
+			if hasColon && head == h {
+				_, rest, _ = strings.Cut(line, ":")
+				return s.name, rest, true
+			}
+		}
+	}
+	return "", "", false
 }
 
 // countOddRunes counts icon-font glyphs, emoji, dingbats and replacement
