@@ -160,7 +160,7 @@ func TestMatchRankingBands(t *testing.T) {
 		// Substitutes earn half credit; implied skills (Next.js → React) full.
 		{"goBackend", "goSubstitutes", 60, 84},
 		{"goBackend", "javaBackend", 20, 50},
-		{"goFaint", "goBackend", 80, 96},
+		{"goFaint", "goBackend", 85, 99},
 	}
 	for _, c := range cases {
 		s := rankScore(t, resumes[c.resume], c.job)
@@ -171,8 +171,8 @@ func TestMatchRankingBands(t *testing.T) {
 	}
 }
 
-// A skill used in experience counts more than one only listed, and much more
-// than one the resume is only familiar with.
+// A skill only listed counts as much as one used in experience, but one the
+// resume is only familiar with counts less.
 func TestMatchRankingStrength(t *testing.T) {
 	resumes := rankingResumes()
 	strong, faint := resumes["goBackend"], resumes["goFaint"]

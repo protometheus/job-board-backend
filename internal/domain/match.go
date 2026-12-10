@@ -18,7 +18,7 @@ import (
 //   - Skill coverage is the weighted share of the job's skills the resume
 //     covers. A skill the resume has, or has by implication (Next.js → React;
 //     see the related skills policy in skills.go), earns its weight times the
-//     resume skill's strength credit (strong 1, normal 0.85, weak 0.5; see
+//     resume skill's strength credit (strong 1, normal 1, weak 0.6; see
 //     skillstrength.go) and is matched. A missing skill with a substitute on
 //     the resume (MySQL for PostgreSQL) earns substituteCredit (0.5) of its
 //     weight times the substitute's strength credit; it stays missing and is
@@ -26,29 +26,27 @@ import (
 //   - Role fit is 1 when the job title's role family is one the resume shows,
 //     0 when both are known and differ, and equals coverage when either is
 //     unknown (so a missing signal neither helps nor hurts).
-//   - Score = 85% coverage + 15% role fit, rounded, minus the level penalties.
+//   - Score = 85% coverage + 15% role fit, rounded, minus the level penalty.
 //   - Level fit compares the level in the job title (titleSeniority, the same
 //     detection as the level filter) with the resume's Seniority. A gap of
 //     levelGapMin or more levels, either way, costs levelGapPenalty points.
-//   - Years fit: when a required section asks for "N+ years" and the resume
-//     claims fewer by yearsShortfallMin or more, the score loses
-//     yearsShortfallPenalty points.
-//   - Either signal unknown on either side (no level word in the title, no
-//     resume seniority, no years stated) means no adjustment. The score never
-//     drops below 0.
+//   - Either level unknown (no level word in the title, no resume seniority)
+//     means no adjustment. The score never drops below 0.
+//   - Years required ("N+ years" in a required section) is reported as
+//     YearsRequired but never changes the score: total years of experience
+//     is a weak predictor of fit, and many employers have dropped year
+//     requirements.
 //
 // A job naming fewer than minJobSkills catalog skills gets no score: there
 // isn't enough to judge, and 0 would be misleading.
 
 const (
-	minJobSkills          = 2
-	substituteCredit      = 0.5
-	coverageShare         = 0.85
-	keySkillScale         = 2
-	levelGapMin           = 2
-	levelGapPenalty       = 10
-	yearsShortfallMin     = 3
-	yearsShortfallPenalty = 10
+	minJobSkills     = 2
+	substituteCredit = 0.5
+	coverageShare    = 0.85
+	keySkillScale    = 2
+	levelGapMin      = 2
+	levelGapPenalty  = 10
 )
 
 // Level fit values: the job's title level relative to the resume's seniority.
@@ -159,10 +157,7 @@ func MatchJob(j Job, p ResumeProfile) (m Match, ok bool) {
 	if gap >= levelGapMin || gap <= -levelGapMin {
 		score -= levelGapPenalty
 	}
-	m.YearsRequired = requiredYears(sections)
-	if m.YearsRequired > 0 && p.YearsExperience > 0 && m.YearsRequired-p.YearsExperience >= yearsShortfallMin {
-		score -= yearsShortfallPenalty
-	}
+	m.YearsRequired = requiredYears(sections) // informational only
 	if score < 0 {
 		score = 0
 	}

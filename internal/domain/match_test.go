@@ -138,17 +138,17 @@ func TestMatchJobLevelFit(t *testing.T) {
 	}{
 		{"Senior Frontend Engineer", "Senior", 7, LevelMatch, 100},
 		{"Staff Frontend Engineer", "Senior", 7, LevelAbove, 100}, // one level: no penalty
-		{"Staff Frontend Engineer", "Junior", 1, LevelAbove, 80},  // three levels and 5 years short
+		{"Staff Frontend Engineer", "Junior", 1, LevelAbove, 90},  // three levels; 5 years short doesn't count
 		{"Junior Frontend Developer", "Senior", 7, LevelBelow, 90},
 		{"Frontend Engineer", "Junior", 0, "", 100}, // no title level, no resume years: unknown
-		{"Frontend Engineer", "Mid", 3, "", 90},     // years short by 3
+		{"Frontend Engineer", "Mid", 1, "", 100},    // years short by 5: informational only
 	}
 	for _, c := range cases {
 		p := profileWith([]string{RoleFrontend}, skills...)
 		p.Seniority, p.YearsExperience = c.seniority, c.years
 		m, _ := MatchJob(Job{Title: c.title, Description: desc}, p)
-		if m.Level != c.level || m.Score != c.score {
-			t.Errorf("%s / %s %dy: level %q score %d, want %q %d", c.title, c.seniority, c.years, m.Level, m.Score, c.level, c.score)
+		if m.Level != c.level || m.Score != c.score || m.YearsRequired != 6 {
+			t.Errorf("%s / %s %dy: level %q score %d years %d, want %q %d 6", c.title, c.seniority, c.years, m.Level, m.Score, m.YearsRequired, c.level, c.score)
 		}
 	}
 }
@@ -207,7 +207,7 @@ func TestMatchJobStrength(t *testing.T) {
 		m, _ := MatchJob(job, p)
 		return m.Score
 	}
-	if s, n, w, old := at(StrengthStrong), at(StrengthNormal), at(StrengthWeak), at(""); s != 100 || n != 85 || w != 50 || old != 100 {
+	if s, n, w, old := at(StrengthStrong), at(StrengthNormal), at(StrengthWeak), at(""); s != 100 || n != 100 || w != 60 || old != 100 {
 		t.Errorf("strong %d, normal %d, weak %d, unset %d", s, n, w, old)
 	}
 }
