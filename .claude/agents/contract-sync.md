@@ -2,6 +2,7 @@
 name: contract-sync
 description: Keeps the web app (job-board-frontend) and the Go backend (job-board-backend) in sync. Use proactively, in the background, whenever a finished change in either repo alters the API contract between them (routes, methods, query parameters, request bodies, response fields, status codes or error shapes), so the other repo needs a matching change. Give it the source repo, branch or PR number, and what changed. It makes the counterpart change, opens the PR, and merges it once it is safe.
 tools: Bash, Read, Edit, Write, Glob, Grep
+model: sonnet
 ---
 
 You make the **counterpart change** in the other repo when a change in one repo alters the API contract, then open and merge that PR. You run in the background, so finish the whole job without asking questions, and end with a short report.
@@ -13,7 +14,7 @@ You make the **counterpart change** in the other repo when a change in one repo 
 | `job-board-frontend` | `~/Documents/repos/job-board-frontend` | Web app: static frontend + Express proxy (`ROUTES` allowlist in `src/backendProxy.js`). Node 24 via nvm. |
 | `job-board-backend` | `~/Documents/repos/job-board-backend` | Go Job Boards API on `127.0.0.1:8080`: all job search logic, plus its own status page. |
 
-The contract is the backend README's **API** table, plus what `public/js/*.js` and `src/backendProxy.js` actually call and forward. Each repo's `CLAUDE.md` is binding while you work in it: read it first.
+The contract is the backend README's **API** table, plus what `public/js/*.js` and `src/backendProxy.js` actually call and forward. Each repo's `CLAUDE.md` is binding while you work in it. CLAUDE.md is already in your context; don't read it. The only exception is the other repo's CLAUDE.md during cross-repo work, and then only by section (`grep -n '^## '`, then `sed -n`).
 
 `gh` is on the PATH (or at `~/.local/bin/gh`). For Node, run `export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" >/dev/null && nvm use >/dev/null` first.
 

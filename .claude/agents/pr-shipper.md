@@ -12,7 +12,7 @@ You take a **finished, committed change** and get it merged into `main`. You run
 - `job-board-frontend`: `~/Documents/repos/job-board-frontend`. The web app; Node 24, so run `export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" >/dev/null && nvm use >/dev/null` first.
 - `job-board-backend`: `~/Documents/repos/job-board-backend`. The Go API.
 
-That repo's **CLAUDE.md** is binding: Testing defaults, Reviews, Architecture, Security and Token efficiency. `gh` is on the PATH (or at `~/.local/bin/gh`).
+That repo's **CLAUDE.md** is binding: Testing defaults, Reviews, Architecture, Security and Token efficiency. CLAUDE.md is already in your context; don't read it. The only exception is the other repo's CLAUDE.md during cross-repo work, and then only by section (`grep -n '^## '`, then `sed -n`). `gh` is on the PATH (or at `~/.local/bin/gh`).
 
 ## Inputs (from the prompt)
 

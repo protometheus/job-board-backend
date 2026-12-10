@@ -59,8 +59,9 @@ Put each rule where it applies:
 
 When editing the section:
 
-- **Refine before adding.** If a rule already covers the finding, sharpen it or add evidence. Don't add a near-duplicate.
-- Keep the section to about **12 rules**. Each rule is one line, imperative and concrete, with no rationale paragraphs. Merge or drop the weakest rule to make room.
+- **Refine before adding.** If a rule already covers the finding, sharpen it. Don't add a near-duplicate.
+- **Evidence goes in `docs/token-audit-log.md`,** never in CLAUDE.md: add a dated `## <date>: <audited change>` entry with the numbers (turns, context, cache-read tokens) and which rule each finding maps to. Ship it in the same PR.
+- Keep the section to about **12 rules**. Each rule is one or two lines, imperative and concrete, with no numbers, PR anecdotes or rationale. Merge or drop the weakest rule to make room.
 - **Never weaken** the Testing defaults, Reviews, Architecture or Security rules. Tests, reviews and safety checks are not token waste: make them cheaper (filtered output, run once at the end), never skip them.
 - Don't touch other sections, except to fix a factual error you found and can prove.
 - **If nothing is worth a rule,** change nothing and say so.
@@ -75,7 +76,7 @@ For each repo you changed:
    W="${TMPDIR:-/tmp}/token-audit/<repo>-<date>"
    git worktree add -q "$W" -b docs/token-audit-<date> origin/main
    ```
-   Make the CLAUDE.md edit there.
+   Make the CLAUDE.md and `docs/token-audit-log.md` edits there. CLAUDE.md is already in your context; read the other repo's only by section.
 2. Commit, push and open the PR:
    - The commit message ends with the `Co-Authored-By:` line from the session's attribution instructions in your prompt. If none was given, copy it from the branch's last commit (`git log -1 --format=%B <branch> | grep Co-Authored-By`), or from `main`'s last commit. Never invent a model name.
    - PR title: "Token efficiency: …".
@@ -85,10 +86,10 @@ For each repo you changed:
    ```bash
    gh pr merge <n> --merge --subject "Merge PR #<n>: token efficiency rules"
    ```
-   The user asked for these rules to be applied, so this agent may merge its own CLAUDE.md-only PRs. It may merge nothing else.
+   The user asked for these rules to be applied, so this agent may merge its own PRs that touch only CLAUDE.md and `docs/token-audit-log.md`. It may merge nothing else.
 5. Clean up with `git worktree remove "$W"`. If the user's checkout is on a clean `main`, run `git pull -q --ff-only` there so the rules apply at once. Otherwise leave the checkout alone and say so in the report.
 
-**Never** force-push, push to `main`, or edit anything but the **Token efficiency** sections (and proven factual fixes).
+**Never** force-push, push to `main`, or edit anything but the **Token efficiency** sections, `docs/token-audit-log.md` (and proven factual fixes).
 
 ## 5. Report
 
