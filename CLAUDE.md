@@ -53,6 +53,7 @@ internal/config         environment → validated Config
    - Resume-to-job match score: `domain/match.go`
    - ATS readability report: `domain/ats.go` (checks and score), parsed by `domain/atsparse.go`, layout checks in `domain/atslayout.go`
    - Target-role fit (resume vs a job title): `domain/targetfit.go`, reading the saved role wording from `domain/wording.go`, with role profiles in `domain/roleprofiles.go` and advice in `domain/targetadvice.go`
+   - Job-title suggestions (autocomplete catalog, ranking): `domain/titles.go`, whose titles all name roles the target fit recognizes
 
    Never re-implement or "tweak" a policy in an adapter or handler.
 3. **Use cases orchestrate; they don't do I/O.** `usecase.BoardSearch` fetches through the `JobSource` port, caches through `Cache`, records through `PostingHistory`, and reads time through `Clock`. All of these are interfaces declared in `usecase/ports.go`, by the consumer.

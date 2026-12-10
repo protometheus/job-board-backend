@@ -49,6 +49,7 @@ func NewHandler(d Deps) http.Handler {
 	mux.HandleFunc("GET /api/boards", h.listBoards)
 	mux.HandleFunc("GET /api/boards/search", h.searchBoards)
 	mux.HandleFunc("POST /api/cache/clear", h.clearCache)
+	mux.HandleFunc("GET /api/titles", h.listTitles)
 	if d.Status != nil {
 		mux.HandleFunc("GET /api/status", h.status)
 		registerStatusPage(mux)
