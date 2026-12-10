@@ -73,3 +73,78 @@ func TestMatchScoreBounds(t *testing.T) {
 		}
 	}
 }
+
+func TestHeadingKind(t *testing.T) {
+	cases := []struct {
+		line string
+		kind sectionKind
+		ok   bool
+	}{
+		{"Requirements:", sectionRequired, true},
+		{"**What you’ll need**", sectionRequired, true},
+		{"Minimum Qualifications", sectionRequired, true},
+		{"Preferred Qualifications", sectionPreferred, true},
+		{"Nice to have", sectionPreferred, true},
+		{"Bonus points:", sectionPreferred, true},
+		{"## Benefits", sectionSkip, true},
+		{"About us", sectionSkip, true},
+		{"Example Corp is an equal opportunity employer and values diversity of all kinds in its teams.", sectionSkip, true},
+		{"Responsibilities:", sectionPlain, true},
+		{"• Must have Go experience", 0, false},
+		{"About the role", 0, false},
+		{"You will build services in Go with PostgreSQL and Kafka every day.", 0, false},
+	}
+	for _, c := range cases {
+		if k, ok := headingKind(c.line); ok != c.ok || (ok && k != c.kind) {
+			t.Errorf("%q: kind %d ok %v, want %d %v", c.line, k, ok, c.kind, c.ok)
+		}
+	}
+}
+
+func TestMatchJobSections(t *testing.T) {
+	job := Job{Title: "Backend Engineer", Description: "We build payments.\n\nRequirements:\n• 5+ years with Go\n• PostgreSQL\n\n" +
+		"Nice to have:\n• Kafka\n• Go tooling\n\nBenefits\n• Terraform training\n\nResponsibilities:\n• Docker"}
+	m, ok := MatchJob(job, profileWith([]string{RoleBackend}, "Go", "Kafka"))
+	if !ok {
+		t.Fatal("not scored")
+	}
+	// Go and PostgreSQL 1.5, Docker 1, Kafka 0.5; Terraform skipped. 2/4.5 coverage.
+	if m.Score != 53 { // 85*2/4.5 + 15 = 52.8
+		t.Errorf("score %d", m.Score)
+	}
+	if !reflect.DeepEqual(m.Missing, []string{"PostgreSQL", "Docker"}) || !reflect.DeepEqual(m.Matched, []string{"Go", "Kafka"}) {
+		t.Errorf("matched %v missing %v", m.Matched, m.Missing)
+	}
+	if !reflect.DeepEqual(m.Required, []string{"Go", "PostgreSQL"}) || !reflect.DeepEqual(m.Preferred, []string{"Kafka"}) {
+		t.Errorf("required %v preferred %v", m.Required, m.Preferred)
+	}
+	if m.YearsRequired != 5 || m.Level != "" {
+		t.Errorf("years %d level %q", m.YearsRequired, m.Level)
+	}
+}
+
+func TestMatchJobLevelFit(t *testing.T) {
+	desc := "React, TypeScript and CSS.\n\nRequirements:\n• 6+ years building web apps"
+	skills := []string{"React", "TypeScript", "CSS"}
+	cases := []struct {
+		title, seniority string
+		years            int
+		level            string
+		score            int
+	}{
+		{"Senior Frontend Engineer", "Senior", 7, LevelMatch, 100},
+		{"Staff Frontend Engineer", "Senior", 7, LevelAbove, 100}, // one level: no penalty
+		{"Staff Frontend Engineer", "Junior", 1, LevelAbove, 80},  // three levels and 5 years short
+		{"Junior Frontend Developer", "Senior", 7, LevelBelow, 90},
+		{"Frontend Engineer", "Junior", 0, "", 100}, // no title level, no resume years: unknown
+		{"Frontend Engineer", "Mid", 3, "", 90},     // years short by 3
+	}
+	for _, c := range cases {
+		p := profileWith([]string{RoleFrontend}, skills...)
+		p.Seniority, p.YearsExperience = c.seniority, c.years
+		m, _ := MatchJob(Job{Title: c.title, Description: desc}, p)
+		if m.Level != c.level || m.Score != c.score {
+			t.Errorf("%s / %s %dy: level %q score %d, want %q %d", c.title, c.seniority, c.years, m.Level, m.Score, c.level, c.score)
+		}
+	}
+}

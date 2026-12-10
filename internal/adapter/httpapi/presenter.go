@@ -35,6 +35,13 @@ type matchDTO struct {
 	Score   int      `json:"score"`
 	Matched []string `json:"matched"`
 	Missing []string `json:"missing"`
+	// Additive: which job skills a required / nice-to-have section names, the
+	// job title's level against the resume's ("match", "above", "below", "" =
+	// unknown), and the "N+ years" a required section asks for (0 = none).
+	Required      []string `json:"required"`
+	Preferred     []string `json:"preferred"`
+	Level         string   `json:"level"`
+	YearsRequired int      `json:"yearsRequired"`
 }
 
 type sourceDTO struct {
@@ -84,7 +91,9 @@ func presentJob(j domain.RankedJob) jobDTO {
 		dto.LastRepostedAt = &s
 	}
 	if j.Match != nil {
-		dto.Match = &matchDTO{Score: j.Match.Score, Matched: nonNil(j.Match.Matched), Missing: nonNil(j.Match.Missing)}
+		dto.Match = &matchDTO{Score: j.Match.Score, Matched: nonNil(j.Match.Matched), Missing: nonNil(j.Match.Missing),
+			Required: nonNil(j.Match.Required), Preferred: nonNil(j.Match.Preferred), Level: j.Match.Level,
+			YearsRequired: j.Match.YearsRequired}
 	}
 	return dto
 }
