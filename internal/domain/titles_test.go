@@ -43,7 +43,7 @@ func TestTitleCatalogLevelsAndDedup(t *testing.T) {
 			t.Errorf("missing generated %q", want)
 		}
 	}
-	if seen["senior engineering manager"] && seen["staff engineering manager"] {
+	if seen["staff engineering manager"] || seen["lead engineering manager"] || seen["junior engineering manager"] {
 		t.Error("engineering manager should not get IC level variants")
 	}
 }
