@@ -209,7 +209,7 @@ Maintained by the **`token-audit`** agent (`.claude/agents/token-audit.md`). Sta
    - Tests: summary lines only (`| tail` or `| grep` for pass/fail counts).
    - `git diff --stat` before any full diff.
    - `| head` on anything that might be long.
-6. **Run the full suite once per change.** That means once, after the last edit, not after each iteration (web #41, #42, #44 and #46 ran it 3-5 times each, seconds apart). When `pr-shipper` ships it, leave the run to `pr-shipper`; the main session doesn't run it too (PRs #9 and #10 each ran it twice; the ten-PR session ran tests about 19 times in the main session). On a test failure, rerun only that test file or package, then the full suite once at the end (per Testing defaults).
+6. **Run the full suite once per change**, after the last edit, not after each iteration. Quick runs of one test file or test name while writing tests are fine. When `pr-shipper` ships it, leave the run to `pr-shipper`; the main session doesn't run it too (PRs #9 and #10 each ran it twice; the ten-PR session ran tests about 19 times in the main session). If the final full run fails, fix it, rerun only the failing file or package, then the full suite once more: that second full run is expected (web #42 and #44 did this).
 7. **Verify UI with headless DOM text checks first.** Take at most one screenshot per visual change.
 8. **Wait for CI with one `gh run watch` per PR; don't poll. Keep PR bodies, review comments and final reports short:** summary bullets and the test plan, without repeating details.
 9. **Find, don't read:**
