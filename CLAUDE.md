@@ -197,29 +197,21 @@ When a finished change here alters the API contract with `job-board-frontend`, s
 
 ## Token efficiency
 
-Maintained by the **`token-audit`** agent (`.claude/agents/token-audit.md`). Start it in the background once a **large** change is finished and its PR is open. It measures the session with `job-board-frontend/.claude/scripts/token_usage.py` and refines these rules. These rules make work cheaper; they never skip tests, reviews or safety checks.
+Maintained by the `token-audit` agent: run it in the background after a **large** change's PR is open. These rules never skip tests, reviews or safety checks. Evidence: `docs/token-audit-log.md`.
 
-1. **Batch:** make independent tool calls in one response and combine shell steps into one command. Every turn re-reads the whole context: the first audit measured 640 turns averaging about 720k context, roughly 457M cache-read tokens against 1.4M output.
-2. **One feature per session:** start a fresh session, or `/compact`, between unrelated features or PRs. Don't carry one session across many. Start it in the repo folder, not `~/Documents/repos`: from the parent folder the `pr-shipper`, `contract-sync` and `token-audit` agent types aren't registered. (The ten-PR session, backend #21-#25 and web #34-#38: 322 turns, context growing from about 140k to 325k per turn with no compaction, 67.5M cache-read tokens; a fresh session per feature would have saved about 25M.) Inline work by a long-lived coordinator pays its whole context every turn: the web #48-#54 session ran 156 turns at about 164k average (peak 225k), 25.3M cache-read tokens, more than any subagent (1.8-9.8M), mostly on small docs, script and UI PRs done inline. After a batch of subagents, `/compact` or start a fresh session before inline work; hand any PR of more than about 10 turns to a fresh subagent (about 2M) rather than doing it inline at 160k+ per turn.
-3. **Settle ownership before building:**
-   - The service's own UI, health and internals go in `job-board-backend`.
-   - The job search UI and the proxy go in `job-board-frontend`.
-   - If it's still unclear, ask once. (The status page was built in the web app, then moved: a whole PR thrown away.)
-4. **Read once, in excerpts:** never re-read a file already in context (the first audit found the README read 6 times and CLAUDE.md 3 times), and never `cat` several files at once. Use line ranges (`sed -n 'a,bp'`) or `grep -n` anchors, then edit by line or with Edit. This binds agents too: read a skill's or agent's steps with `grep -n`/`sed -n`, not `cat a.md b.md | head -150`, and read `CLAUDE.md` by section, not `cat CLAUDE.md` (all seven agents of the web #40-#46 series did; about 4.5k tokens each, then carried every later turn). Run `grep -n '^## ' CLAUDE.md` first and `sed -n` only the Testing, Reviews and Token sections plus the one you need; the #48-#54 agents still read `sed -n 1,125p` (4-7k tokens) and one read it in both repos.
-5. **Filter output:**
-   - Tests: summary lines only (`| tail` or `| grep` for pass/fail counts).
-   - `git diff --stat` before any full diff.
-   - `| head` on anything that might be long.
-6. **Run the full suite once per change**, after the last edit, not after each iteration. Quick runs of one test file or test name while writing tests are fine. When `pr-shipper` ships it, leave the run to `pr-shipper`; the main session doesn't run it too (PRs #9 and #10 each ran it twice; the ten-PR session ran tests about 19 times in the main session). If the final full run fails, fix it, rerun only the failing file or package, then the full suite once more: that second full run is expected (web #42 and #44 did this).
-7. **Verify UI with headless DOM text checks first.** Take at most one screenshot per visual change.
-8. **Wait for CI with one `gh run watch` per PR; don't poll. Keep PR bodies, review comments and final reports short:** summary bullets and the test plan, without repeating details.
-9. **Find, don't read:**
-    - routes: `grep -n 'HandleFunc' internal/adapter/httpapi/*.go`,
-    - a single test: `go test ./internal/<pkg> -run <Test>`,
-    - the API table: `grep -n '^| \(GET\|POST\)' README.md`.
-10. **Probe once, with portable tools:** bash is 3.2, python3 is 3.6 and the shell's default Node is 26 (no `capture_output`, no `declare -A`; put multi-step shell logic in a scratchpad script file, not a compound one-liner; run `nvm use` before `node --test`), so use `curl -sS` plus `jq`. Probe external endpoints in one loop. Read a file before you Write it. Check the port is free (`lsof -i :PORT`) before you start a test server. (The batched-boards audit: 161 turns at about 274k context, about 44M cache-read tokens, and several turns lost to probe retries and a failed Write.)
-11. **Keep the local services current:** start, stop or restart them with `npm run services:*` in `job-board-frontend`; don't hand-roll background servers (`cd dir && cmd &` backgrounds a subshell, so `$!` is the wrong pid: PR #22 needed a second live run). After merging a PR that adds routes, proxy routes or backend behavior, run `npm run services:restart` before any live check or before the user tests, and tell the user it clears the saved resume. (Two user-reported bugs in the ten-PR session were stale services: a backend built before the filter PRs and a web server started before web PR #35 added its proxy routes.)
-12. **A series of changes** (coordinator plus one subagent per PR; web #40-#46 averaged 55 turns and 3.5M cache-read tokens per PR):
-    - Put these in every subagent prompt so it doesn't rediscover them: read `CLAUDE.md` by section only; skills and agents can't be invoked from a subagent, so read their steps once with `grep -n`/`sed -n`; plain `git push`/`fetch` over SSH work, so don't work around them; run the suite once at the end; no screenshots unless the change is visual.
-    - One subagent per repo: the be33+web53 agent doing both repos took 98 turns at about 99k context (9.5M cache-read) and read both CLAUDE.md files; two agents would have started lean and run in parallel.
-    - Batch small related changes (same files or the same page) into one PR; each extra PR costs a fixed ship/review/CI/merge loop of about 15 turns.
+1. **Batch** independent tool calls in one response; combine shell steps into one command.
+2. **One feature per session:** `/compact` or start fresh between features, and after a batch of subagents. Start in the repo folder, not `~/Documents/repos` (else the repo's agents aren't registered). Give any PR over about 10 turns to a fresh subagent.
+3. **Settle ownership first:** service UI, health and internals go here; job search UI and proxy go in `job-board-frontend`. If unclear, ask once.
+4. **Read once, in excerpts:** never re-read a file or `cat` several; use `grep -n` then `sed -n 'a,bp'`, also for skill and agent steps. CLAUDE.md is already in your context; don't read it. The only exception is the other repo's CLAUDE.md during cross-repo work, and then only by section. The `.claude/hooks/guard-reads.sh` hook enforces this.
+5. **Filter output:** `go test ./... 2>&1 | grep -v '^ok'` (`-v -run <Test>` only to debug one failure); `git diff --stat` first; `| head` anything long.
+6. **Full suite once per change,** after the last edit (leave it to `pr-shipper` when it ships). On failure: fix, rerun that package, then the full suite once more.
+7. **Check UI with headless DOM text;** at most one screenshot per visual change.
+8. **One `gh run watch` per PR; don't poll.** PR bodies, reviews and reports: short bullets plus the test plan.
+9. **Find, don't read:** `grep -n 'HandleFunc' internal/adapter/httpapi/*.go`; `go test ./internal/<pkg> -v -run <Test>`; `grep -n '^| \(GET\|POST\)' README.md`.
+10. **Portable probes:** bash 3.2 (no `declare -A`), python3 3.6 (no `capture_output`), Node 26 (`nvm use` before `node --test`). Use `curl -sS | jq`, one probe loop, scratchpad scripts for multi-step logic; Read before Write; `lsof -i :PORT` before starting a server.
+11. **Services:** use `npm run services:*` in `../job-board-frontend`, never hand-rolled background servers. After merging new routes or backend behavior, `npm run services:restart` before live checks and tell the user it clears the saved resume.
+12. **Series:** one subagent per PR and per repo; batch small related changes into one PR. Every subagent prompt says:
+    - CLAUDE.md is already in your context; don't read it. The only exception is the other repo's CLAUDE.md during cross-repo work, and then only by section.
+    - Skills and agents can't be invoked; read their steps once with `grep -n`/`sed -n`.
+    - Plain `git push`/`fetch` over SSH work.
+    - Run the suite once at the end; no screenshots unless visual.
