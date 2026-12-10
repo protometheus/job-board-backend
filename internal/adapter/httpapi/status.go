@@ -5,7 +5,7 @@ import (
 	"math"
 	"net/http"
 
-	"github.com/protometheus/claude-poc-backend/internal/usecase"
+	"github.com/protometheus/job-board-backend/internal/usecase"
 )
 
 // StatusReporter is what the HTTP layer needs from the status use case.

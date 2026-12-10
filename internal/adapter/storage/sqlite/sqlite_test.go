@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/protometheus/claude-poc-backend/internal/usecase"
+	"github.com/protometheus/job-board-backend/internal/usecase"
 )
 
 type clock struct{ t time.Time }

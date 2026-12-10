@@ -15,7 +15,7 @@ import (
 
 	_ "modernc.org/sqlite" // registers the "sqlite" driver
 
-	"github.com/protometheus/claude-poc-backend/internal/usecase"
+	"github.com/protometheus/job-board-backend/internal/usecase"
 )
 
 // DB is an open SQLite database holding the cache and the posting history.

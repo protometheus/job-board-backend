@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/protometheus/claude-poc-backend/internal/domain"
+	"github.com/protometheus/job-board-backend/internal/domain"
 )
 
 // Boards with JSON APIs.

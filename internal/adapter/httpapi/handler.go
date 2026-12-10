@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/protometheus/claude-poc-backend/internal/domain"
-	"github.com/protometheus/claude-poc-backend/internal/usecase"
+	"github.com/protometheus/job-board-backend/internal/domain"
+	"github.com/protometheus/job-board-backend/internal/usecase"
 )
 
 // BoardSearcher is what the HTTP layer needs from the search use case.

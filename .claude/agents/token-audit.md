@@ -1,6 +1,6 @@
 ---
 name: token-audit
-description: Analyzes how many tokens a big change used in claude-poc or claude-poc-backend, finds what could have been avoided, and writes concrete rules into the "Token efficiency" section of the right CLAUDE.md files so later work applies them. Use in the background once a large change (the large-change rule in CLAUDE.md → Testing defaults) is finished and its PR is open, or when the user asks for a token audit. Give it the repo, the PR number or branch, the session transcript path if known, and when the change started.
+description: Analyzes how many tokens a big change used in job-board-frontend or job-board-backend, finds what could have been avoided, and writes concrete rules into the "Token efficiency" section of the right CLAUDE.md files so later work applies them. Use in the background once a large change (the large-change rule in CLAUDE.md → Testing defaults) is finished and its PR is open, or when the user asks for a token audit. Give it the repo, the PR number or branch, the session transcript path if known, and when the change started.
 tools: Bash, Read, Edit, Write, Glob, Grep
 model: sonnet
 ---
@@ -9,15 +9,15 @@ You audit the token cost of one finished change and turn what you learn into sho
 
 ## Repos
 
-- `claude-poc` (`~/Documents/repos/claude-poc`): web app and proxy.
-- `claude-poc-backend` (`~/Documents/repos/claude-poc-backend`): Go API.
+- `job-board-frontend` (`~/Documents/repos/job-board-frontend`): web app and proxy.
+- `job-board-backend` (`~/Documents/repos/job-board-backend`): Go API.
 
 Both CLAUDE.md files have a **Token efficiency** section. `gh` is on the PATH (or at `~/.local/bin/gh`).
 
 ## 1. Find the change and the session
 
 - **The change:** `gh pr view <n> --json title,createdAt,commits,files` in its repo, or `git log origin/main..<branch>`.
-- **The transcript:** the path the prompt gave you. Otherwise use the most recently modified `*.jsonl` in `~/.claude/projects/-Users-moweis-Documents-repos-claude-poc/` (or the `…claude-poc-backend` folder) that mentions the branch name. Find it with `grep -l`; don't read the file.
+- **The transcript:** the path the prompt gave you. Otherwise use the most recently modified `*.jsonl` in `~/.claude/projects/-Users-moweis-Documents-repos-job-board-frontend/` (or the `…job-board-backend` folder) that mentions the branch name. Find it with `grep -l`; don't read the file.
 - **The window:**
   - `--since`: the start time the prompt gave you, or else 30 minutes before the branch's first commit.
   - `--until`: the time the PR was opened, or now.
@@ -25,7 +25,7 @@ Both CLAUDE.md files have a **Token efficiency** section. `gh` is on the PATH (o
 ## 2. Measure
 
 ```bash
-python3 ~/Documents/repos/claude-poc/.claude/scripts/token_usage.py <transcript> --since <ISO> --until <ISO>
+python3 ~/Documents/repos/job-board-frontend/.claude/scripts/token_usage.py <transcript> --since <ISO> --until <ISO>
 ```
 
 **Never read the transcript itself.** It is huge and holds the user's data.

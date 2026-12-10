@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/protometheus/claude-poc-backend/internal/domain"
+	"github.com/protometheus/job-board-backend/internal/domain"
 )
 
 // collapsedJob is a job after duplicate collapsing, as stored in the search cache.

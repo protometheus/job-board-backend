@@ -1,6 +1,6 @@
 package httpapi
 
-import "github.com/protometheus/claude-poc-backend/internal/domain"
+import "github.com/protometheus/job-board-backend/internal/domain"
 
 // Target-role fit DTOs: how the resume compares with the job title given at upload.
 

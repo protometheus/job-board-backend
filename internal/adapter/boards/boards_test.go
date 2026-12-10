@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/protometheus/claude-poc-backend/internal/usecase"
+	"github.com/protometheus/job-board-backend/internal/usecase"
 )
 
 // fakeFetcher serves canned bodies by host and records every URL requested.

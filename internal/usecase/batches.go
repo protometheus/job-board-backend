@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/protometheus/claude-poc-backend/internal/domain"
+	"github.com/protometheus/job-board-backend/internal/domain"
 )
 
 // searchResult is a search's cached state: the jobs loaded so far, one segment

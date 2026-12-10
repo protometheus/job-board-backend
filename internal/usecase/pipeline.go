@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/protometheus/claude-poc-backend/internal/domain"
+	"github.com/protometheus/job-board-backend/internal/domain"
 )
 
 // Fetching and ranking one board batch, and sorting.

@@ -1,4 +1,4 @@
-module github.com/protometheus/claude-poc-backend
+module github.com/protometheus/job-board-backend
 
 go 1.27.4
 

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/protometheus/claude-poc-backend/internal/domain"
+	"github.com/protometheus/job-board-backend/internal/domain"
 )
 
 var now = time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)

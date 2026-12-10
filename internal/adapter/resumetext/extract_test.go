@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/protometheus/claude-poc-backend/internal/usecase"
+	"github.com/protometheus/job-board-backend/internal/usecase"
 )
 
 func makeDocx(t *testing.T, files map[string]string) []byte {
