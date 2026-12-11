@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/protometheus/job-board-backend/internal/domain"
 )
@@ -38,4 +39,25 @@ func NewReviewService(r Reviewer) *ReviewService { return &ReviewService{reviewe
 // targetRole flagged when it isn't empty.
 func (s *ReviewService) Review(ctx context.Context, text, targetRole string) (Review, error) {
 	return s.reviewer.Review(ctx, text, targetRole)
+}
+
+// FallbackReviewer asks Primary first and uses Fallback when Primary fails, so
+// a model that is down never leaves the user without a review. The failure is
+// logged without the text.
+type FallbackReviewer struct {
+	Primary, Fallback Reviewer
+	Log               *slog.Logger
+}
+
+// Review implements Reviewer.
+func (f FallbackReviewer) Review(ctx context.Context, text, targetRole string) (Review, error) {
+	r, err := f.Primary.Review(ctx, text, targetRole)
+	if err == nil {
+		return r, nil
+	}
+	if ctx.Err() != nil {
+		return Review{}, ctx.Err()
+	}
+	f.Log.Warn("model review failed, using the rules", "error", err)
+	return f.Fallback.Review(ctx, text, targetRole)
 }
