@@ -42,7 +42,7 @@ func Load(getenv func(string) string) Config {
 		Host:           orDefault(getenv("HOST"), "127.0.0.1"),
 		Port:           clampInt(getenv("PORT"), 8080, 1, 65535),
 		DataDir:        orDefault(getenv("DATA_DIR"), "data"),
-		AllowedOrigins: splitList(orDefault(getenv("ALLOWED_ORIGINS"), "http://127.0.0.1:3000,http://localhost:3000")),
+		AllowedOrigins: splitList(orDefault(getenv("ALLOWED_ORIGINS"), "http://127.0.0.1:3000,http://localhost:3000,chrome-extension://hplmfekkgbifcdnghiplkfjbafalnegb")),
 		PageSize:       clampInt(getenv("BOARDS_PAGE_SIZE"), 25, 5, 100),
 	}
 }

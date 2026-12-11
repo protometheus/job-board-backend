@@ -28,6 +28,7 @@ type Deps struct {
 	Search         BoardSearcher
 	Status         StatusReporter // optional; enables GET /api/status
 	Resumes        ResumeManager  // optional; enables /api/resume
+	Reviews        ReviewManager  // optional; enables POST /api/resume/review (with Resumes)
 	AllowedHosts   []string       // e.g. "127.0.0.1:8080"
 	AllowedOrigins []string       // the web app's origins, e.g. "http://127.0.0.1:3000"
 	Log            *slog.Logger
@@ -40,7 +41,7 @@ func NewHandler(d Deps) http.Handler {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	h := &handler{search: d.Search, statusReporter: d.Status, resumes: d.Resumes, log: d.Log}
+	h := &handler{search: d.Search, statusReporter: d.Status, resumes: d.Resumes, reviews: d.Reviews, log: d.Log}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -66,6 +67,7 @@ type handler struct {
 	search         BoardSearcher
 	statusReporter StatusReporter
 	resumes        ResumeManager
+	reviews        ReviewManager
 	log            *slog.Logger
 }
 

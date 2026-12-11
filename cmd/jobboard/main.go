@@ -77,12 +77,14 @@ func run(log *slog.Logger) error {
 
 	resume := usecase.NewResumeService(usecase.ResumeDeps{Store: resumes, Extract: resumetext.Extractor{}, Now: time.Now, Log: log})
 
+	review := usecase.NewReviewService(usecase.RuleReviewer{})
+
 	status := usecase.NewStatusService(usecase.StatusDeps{Search: search, Storage: db, Now: time.Now,
 		StartedAt: startedAt, Version: version(), Log: log})
 
 	srv := &http.Server{
 		Addr: cfg.Addr(),
-		Handler: httpapi.NewHandler(httpapi.Deps{Search: search, Status: status, Resumes: resume,
+		Handler: httpapi.NewHandler(httpapi.Deps{Search: search, Status: status, Resumes: resume, Reviews: review,
 			AllowedHosts: cfg.AllowedHosts(), AllowedOrigins: cfg.AllowedOrigins, Log: log}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,

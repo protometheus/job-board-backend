@@ -30,6 +30,10 @@ type ResumeManager interface {
 // maxBodyBytes.
 const maxResumeBodyBytes = 14 << 20
 
+// maxReviewBodyBytes caps POST /api/resume/review: a resume's plain text with
+// room for JSON escaping. The route stores nothing and sends nothing out.
+const maxReviewBodyBytes = 256 << 10
+
 const maxFilenameRunes = 200
 
 func registerResumeRoutes(mux *http.ServeMux, h *handler) {
@@ -37,6 +41,9 @@ func registerResumeRoutes(mux *http.ServeMux, h *handler) {
 	mux.HandleFunc("PUT /api/resume", h.uploadResume)
 	mux.HandleFunc("PUT /api/resume/target", h.retargetResume)
 	registerSkillRoutes(mux, h)
+	if h.reviews != nil {
+		mux.HandleFunc("POST /api/resume/review", h.reviewResume)
+	}
 	mux.HandleFunc("DELETE /api/resume", h.deleteResume)
 }
 
