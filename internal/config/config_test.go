@@ -9,7 +9,8 @@ func TestDefaultsAreLocalOnly(t *testing.T) {
 	if c.Host != "127.0.0.1" || c.Port != 8080 || !c.IsLocalOnly() || c.PageSize != 25 {
 		t.Errorf("defaults = %+v", c)
 	}
-	if len(c.AllowedOrigins) != 2 || c.AllowedOrigins[0] != "http://127.0.0.1:3000" {
+	if len(c.AllowedOrigins) != 3 || c.AllowedOrigins[0] != "http://127.0.0.1:3000" ||
+		c.AllowedOrigins[2] != "chrome-extension://hplmfekkgbifcdnghiplkfjbafalnegb" {
 		t.Errorf("origins = %v", c.AllowedOrigins)
 	}
 	if hosts := c.AllowedHosts(); hosts[0] != "127.0.0.1:8080" || hosts[1] != "localhost:8080" {

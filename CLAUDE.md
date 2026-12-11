@@ -51,6 +51,7 @@ internal/config         environment → validated Config
    - Skill catalog (shared by resumes and jobs): `domain/skills.go`, matched by `domain/skillmatch.go`
    - Resume interpretation: `domain/resume.go` (bump `InterpreterVersion` when it or the catalog changes); user corrections to its skills: `domain/skilledit.go`
    - Resume-to-job match score: `domain/match.go`
+   - Resume review (span-level suggestions for `POST /api/resume/review`): `domain/resumereview.go` (ids, UTF-16 offsets, score) with the rules in `domain/reviewrules.go` and `domain/reviewdates.go`; the `usecase.Reviewer` port is wired in `cmd/jobboard`
    - ATS readability report: `domain/ats.go` (checks and score), parsed by `domain/atsparse.go`, layout checks in `domain/atslayout.go`
    - Target-role fit (resume vs a job title): `domain/targetfit.go`, reading the saved role wording from `domain/wording.go`, with role profiles in `domain/roleprofiles.go` and advice in `domain/targetadvice.go`
    - Job-title suggestions (autocomplete catalog, ranking): `domain/titles.go`, whose titles all name roles the target fit recognizes
@@ -102,6 +103,7 @@ internal/config         environment → validated Config
     - The saved resume is deleted on every start, like the cache (`cmd/jobboard/main.go`); `POST /api/cache/clear` leaves it alone.
     - Extraction (`adapter/resumetext`) caps unpacked sizes: `.docx` with the standard library; `.pdf` through `ledongthuc/pdf`, at most 30 pages, each page's decoded content measured through a capped reader first, panics recovered.
     - Resume data never leaves the machine: no outbound requests with it.
+    - `POST /api/resume/review` is stateless: it stores nothing, never logs the text, and makes no outbound calls.
 
 ## Testing defaults
 
@@ -161,7 +163,7 @@ When a finished change here alters the API contract with `job-board-frontend`, s
    - The service binds to `127.0.0.1` by default. Don't change the default to `0.0.0.0`.
    - `httpapi.localOnly` guards every route:
      - **Host check:** the `Host` header must be `127.0.0.1:<port>` or `localhost:<port>`. This blocks DNS rebinding.
-     - **Origin check:** every non-GET request needs an `Origin` from `ALLOWED_ORIGINS` (the web app; the proxy forwards it). This blocks CSRF.
+     - **Origin check:** every non-GET request needs an `Origin` from `ALLOWED_ORIGINS` (the web app, whose proxy forwards it, and the Chrome extension's fixed `chrome-extension://<id>`, which calls from its service worker with host permissions, so no CORS headers). This blocks CSRF.
    - State-changing endpoints accept only `application/json`.
    - Never add CORS headers, and never let a GET request change state.
 2. **Outbound requests: fixed allowlist only (no SSRF).**
@@ -179,7 +181,7 @@ When a finished change here alters the API contract with `job-board-frontend`, s
 4. **Validate input at the boundary.**
    - Query parameters must appear once, are trimmed and length-capped.
    - `sources`, `sort` and `maxAge` come from allowlists, and `page` matches `^[1-9][0-9]{0,3}$`.
-   - Request bodies are capped at 10 KB. The one exception is `PUT /api/resume` (14 MB, for a base64 file of at most 10 MB).
+   - Request bodies are capped at 10 KB. The exceptions are `PUT /api/resume` (14 MB, for a base64 file of at most 10 MB) and `POST /api/resume/review` (256 KB, `maxReviewBodyBytes`, for resume text).
 5. **SQL safety.**
    - Only parameterized statements in `adapter/storage/sqlite`. Never build SQL with string formatting.
    - The database file is mode `0600` and its directory `0700`.
