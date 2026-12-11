@@ -30,3 +30,19 @@ func TestValuesAreClamped(t *testing.T) {
 		t.Error("invalid numbers fall back to the default")
 	}
 }
+
+func TestReviewModeAndLoopbackOnlyOllama(t *testing.T) {
+	d := Load(env(nil))
+	if d.ReviewWithLLM || d.OllamaURL != "http://127.0.0.1:11434" || d.OllamaModel != "qwen3:8b" {
+		t.Errorf("defaults = %+v", d)
+	}
+	c := Load(env(map[string]string{"REVIEW_MODE": " LLM ", "OLLAMA_URL": "http://localhost:9999/", "OLLAMA_MODEL": "m"}))
+	if !c.ReviewWithLLM || c.OllamaURL != "http://localhost:9999" || c.OllamaModel != "m" {
+		t.Errorf("custom = %+v", c)
+	}
+	for _, bad := range []string{"https://example.com", "http://10.0.0.5:11434", "http://127.0.0.1@evil.com", "junk"} {
+		if got := Load(env(map[string]string{"OLLAMA_URL": bad})).OllamaURL; got != "http://127.0.0.1:11434" {
+			t.Errorf("%q must fall back to loopback, got %q", bad, got)
+		}
+	}
+}

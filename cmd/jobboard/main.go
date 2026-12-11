@@ -19,6 +19,7 @@ import (
 
 	"github.com/protometheus/job-board-backend/internal/adapter/boards"
 	"github.com/protometheus/job-board-backend/internal/adapter/httpapi"
+	"github.com/protometheus/job-board-backend/internal/adapter/ollama"
 	"github.com/protometheus/job-board-backend/internal/adapter/resumetext"
 	"github.com/protometheus/job-board-backend/internal/adapter/storage/sqlite"
 	"github.com/protometheus/job-board-backend/internal/config"
@@ -77,7 +78,7 @@ func run(log *slog.Logger) error {
 
 	resume := usecase.NewResumeService(usecase.ResumeDeps{Store: resumes, Extract: resumetext.Extractor{}, Now: time.Now, Log: log})
 
-	review := usecase.NewReviewService(usecase.RuleReviewer{})
+	review := usecase.NewReviewService(reviewer(cfg, log))
 
 	status := usecase.NewStatusService(usecase.StatusDeps{Search: search, Storage: db, Now: time.Now,
 		StartedAt: startedAt, Version: version(), Log: log})
@@ -158,4 +159,15 @@ func version() string {
 		rev += "-dirty"
 	}
 	return v + " · " + rev
+}
+
+// reviewer picks the resume reviewer: the rules, or a local model with the
+// rules as its fallback when REVIEW_MODE=llm.
+func reviewer(cfg config.Config, log *slog.Logger) usecase.Reviewer {
+	if !cfg.ReviewWithLLM {
+		return usecase.RuleReviewer{}
+	}
+	log.Info("resume review by local model", "model", cfg.OllamaModel, "url", cfg.OllamaURL)
+	return usecase.FallbackReviewer{Primary: ollama.New(cfg.OllamaURL, cfg.OllamaModel),
+		Fallback: usecase.RuleReviewer{}, Log: log}
 }

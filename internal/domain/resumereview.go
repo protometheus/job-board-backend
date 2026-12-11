@@ -57,6 +57,12 @@ func ReviewResume(text, target string) []Suggestion {
 	if t := strings.TrimSpace(target); t != "" {
 		found = append(found, targetSkillFindings(text, t)...)
 	}
+	return buildSuggestions(text, found)
+}
+
+// buildSuggestions orders findings by position and gives each its UTF-16
+// offsets and stable id.
+func buildSuggestions(text string, found []finding) []Suggestion {
 	sort.SliceStable(found, func(i, k int) bool {
 		if found[i].start != found[k].start {
 			return found[i].start < found[k].start

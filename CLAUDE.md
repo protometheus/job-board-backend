@@ -51,7 +51,7 @@ internal/config         environment → validated Config
    - Skill catalog (shared by resumes and jobs): `domain/skills.go`, matched by `domain/skillmatch.go`
    - Resume interpretation: `domain/resume.go` (bump `InterpreterVersion` when it or the catalog changes); user corrections to its skills: `domain/skilledit.go`
    - Resume-to-job match score: `domain/match.go`
-   - Resume review (span-level suggestions for `POST /api/resume/review`): `domain/resumereview.go` (ids, UTF-16 offsets, score) with the rules in `domain/reviewrules.go` and `domain/reviewdates.go`; the `usecase.Reviewer` port is wired in `cmd/jobboard`
+   - Resume review (span-level suggestions for `POST /api/resume/review`): `domain/resumereview.go` (ids, UTF-16 offsets, score) with the rules in `domain/reviewrules.go` and `domain/reviewdates.go`, and model-written drafts anchored in `domain/reviewdrafts.go`; the `usecase.Reviewer` port is wired in `cmd/jobboard`
    - ATS readability report: `domain/ats.go` (checks and score), parsed by `domain/atsparse.go`, layout checks in `domain/atslayout.go`
    - Target-role fit (resume vs a job title): `domain/targetfit.go`, reading the saved role wording from `domain/wording.go`, with role profiles in `domain/roleprofiles.go` and advice in `domain/targetadvice.go`
    - Job-title suggestions (autocomplete catalog, ranking): `domain/titles.go`, whose titles all name roles the target fit recognizes
@@ -103,7 +103,7 @@ internal/config         environment → validated Config
     - The saved resume is deleted on every start, like the cache (`cmd/jobboard/main.go`); `POST /api/cache/clear` leaves it alone.
     - Extraction (`adapter/resumetext`) caps unpacked sizes: `.docx` with the standard library; `.pdf` through `ledongthuc/pdf`, at most 30 pages, each page's decoded content measured through a capped reader first, panics recovered.
     - Resume data never leaves the machine: no outbound requests with it.
-    - `POST /api/resume/review` is stateless: it stores nothing, never logs the text, and makes no outbound calls.
+    - `POST /api/resume/review` is stateless: it stores nothing and never logs the text. By default it makes no outbound calls. With `REVIEW_MODE=llm` it sends the text to a local Ollama (`adapter/ollama`) at a loopback `OLLAMA_URL` only: `config` rejects any other host, redirects are off, and the model's reply is untrusted (offsets are computed by `domain.LocateDrafts`, never taken from the model). If the model fails, `usecase.FallbackReviewer` uses the rules.
 
 ## Testing defaults
 
