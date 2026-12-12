@@ -199,7 +199,7 @@ When a finished change here alters the API contract with `job-board-frontend`, s
 
 ## Token efficiency
 
-Maintained by the `token-audit` agent: run it in the background after a **large** change's PR is open. These rules never skip tests, reviews or safety checks. Evidence: `docs/token-audit-log.md`.
+Maintained by the shared `token-audit` agent (`claude-agents` repo, linked at `.claude/agents/token-audit.md`): run it in the background after a **large** change's PR is open. These rules never skip tests, reviews or safety checks. Evidence: `docs/token-audit-log.md`.
 
 1. **Batch** independent tool calls in one response; combine shell steps into one command.
 2. **One feature per session:** `/compact` or start fresh between features, and after a batch of subagents. Start in the repo folder, not `~/Documents/repos` (else the repo's agents aren't registered). Give any PR over about 10 turns to a fresh subagent.
