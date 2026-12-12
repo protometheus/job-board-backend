@@ -109,21 +109,36 @@ func TestReviewIDsAreStable(t *testing.T) {
 }
 
 func TestReviewTargetSkill(t *testing.T) {
-	text := "Sam Lee\nSkills: Python, SQL\n• Built reports"
+	text := "Sam Lee\nSkills: Python, SQL\nExperience\n• Built reports\n  • Wrote tests\nEducation\n• BSc"
 	if got := byRule(ReviewResume(text, ""), RuleTargetSkill); len(got) != 0 {
-		t.Errorf("no target role, no skill flags; got %+v", got)
+		t.Errorf("no target role, no skill suggestions; got %+v", got)
 	}
+	got := byRule(ReviewResume(text, "Senior React Developer"), RuleTargetSkill)
+	if len(got) == 0 {
+		t.Fatal("expected a missing-skill suggestion for React")
+	}
+	s := got[0]
+	if s.Original != "  • Wrote tests" {
+		t.Errorf("should anchor on the last Experience bullet, got %q", s.Original)
+	}
+	if s.Replacement == nil || !strings.HasPrefix(*s.Replacement, "  • Wrote tests\n  • ") || !strings.Contains(*s.Replacement, "React") {
+		t.Errorf("replacement should add an indented React bullet after the line: %+v", s.Replacement)
+	}
+	if !strings.Contains(s.Title, "React") {
+		t.Errorf("title %q should name React", s.Title)
+	}
+}
+
+func TestReviewTargetSkillWithoutBullets(t *testing.T) {
+	text := "Sam Lee\nSkills: Python, SQL\nBuilt reports"
 	got := byRule(ReviewResume(text, "Senior React Developer"), RuleTargetSkill)
 	if len(got) == 0 {
 		t.Fatal("expected a missing-skill flag for React")
 	}
 	for _, s := range got {
-		if s.Replacement != nil || s.Original != "Skills: Python, SQL" {
-			t.Errorf("flag should anchor on the Skills line without a replacement: %+v", s)
+		if s.Replacement != nil || s.Original != "Skills: Python, SQL" || !strings.Contains(s.Detail, "[") {
+			t.Errorf("without bullets, flag the Skills line and give the example in the detail: %+v", s)
 		}
-	}
-	if !strings.Contains(got[0].Title, "React") {
-		t.Errorf("title %q should name React", got[0].Title)
 	}
 }
 

@@ -115,22 +115,76 @@ func noNumberFindings(text string) []finding {
 	return out
 }
 
-// targetSkillFindings flags, on the Skills heading (or the first line), each
-// skill the target role's title or core requirements ask for and the text lacks.
+// targetSkillFindings suggests, for each skill the target role's title or core
+// requirements ask for and the text lacks, an example bullet to add after the
+// last bullet of the Experience section (else the last bullet anywhere). With
+// no bullet to anchor on it flags the Skills line and gives the example in the detail.
 func targetSkillFindings(text, target string) []finding {
 	report := AnalyzeTarget(target, InterpretResume(text))
+	anchor, hasBullet := experienceAnchor(text)
 	at := skillsAnchor(text)
 	var out []finding
 	for _, req := range report.Requirements {
 		if req.Met || (req.Kind != ReqTitle && req.Kind != ReqCore) || len(req.Options) == 0 {
 			continue
 		}
-		out = append(out, finding{rule: RuleTargetSkill, title: "Missing for this role: " + req.Label,
-			detail: "A " + report.Title + " role asks for this, and the resume doesn't show it. If you have it, list " +
-				strings.Join(req.Options, " or ") + ".",
-			start: at[0], end: at[1]})
+		skill := req.Options[0]
+		example := ExampleBullet(skill)
+		f := finding{rule: RuleTargetSkill, title: "Show " + skill + " in your experience"}
+		ask := "A " + report.Title + " role asks for " + skill + " and the resume doesn't show it. "
+		if hasBullet {
+			f.detail = ask + "Edit the [bracketed] parts of the example, and add " + skill + " to your Skills line too."
+			f.start, f.end = anchor.start, anchor.end
+			f.replacement = replaceWith(text[anchor.start:anchor.end] + "\n" + anchor.indent + anchor.marker + example)
+		} else {
+			f.detail = ask + "If you have it, add a bullet such as “" + example + "”."
+			f.start, f.end = at[0], at[1]
+		}
+		out = append(out, f)
 	}
 	return out
+}
+
+// bulletAnchor is a bullet line: its byte span (without trailing space), its
+// indentation and the marker a new bullet below it would use.
+type bulletAnchor struct {
+	start, end     int
+	indent, marker string
+}
+
+// experienceAnchor finds the last bullet of the first Experience section, else
+// the last bullet in the text.
+func experienceAnchor(text string) (bulletAnchor, bool) {
+	var inExp, doneExp bool
+	var inExpLast, last bulletAnchor
+	var haveExp, haveLast bool
+	pos := 0
+	for _, line := range strings.SplitAfter(text, "\n") {
+		start := pos
+		pos += len(line)
+		body := strings.TrimRightFunc(line, unicode.IsSpace)
+		trimmed := strings.TrimLeftFunc(body, unicode.IsSpace)
+		marker := bulletRe.FindString(trimmed)
+		if marker == "" {
+			if name, _, ok := sectionHeadingOf(body); ok {
+				doneExp = doneExp || (inExp && name != "Experience")
+				inExp = name == "Experience" && !doneExp && !haveExp
+			}
+			continue
+		}
+		if unicode.IsDigit([]rune(marker)[0]) {
+			marker = "• "
+		}
+		a := bulletAnchor{start: start, end: start + len(body), indent: body[:len(body)-len(trimmed)], marker: marker}
+		last, haveLast = a, true
+		if inExp && !doneExp {
+			inExpLast, haveExp = a, true
+		}
+	}
+	if haveExp {
+		return inExpLast, true
+	}
+	return last, haveLast
 }
 
 // skillsAnchor is the byte span of the Skills heading line, else of the first
