@@ -205,13 +205,13 @@ Maintained by the shared `token-audit` agent (`claude-agents` repo, linked at `.
 2. **One feature per session:** `/compact` or start fresh between features, and after a batch of subagents. Start in the repo folder, not `~/Documents/repos` (else the repo's agents aren't registered). Give any PR over about 10 turns to a fresh subagent.
 3. **Settle ownership first:** service UI, health and internals go here; job search UI and proxy go in `job-board-frontend`. If unclear, ask once.
 4. **Read once, in excerpts:** never re-read a file or `cat` several; use `grep -n` then `sed -n 'a,bp'`, also for skill and agent steps. CLAUDE.md is already in your context; don't read it. The only exception is the other repo's CLAUDE.md during cross-repo work, and then only by section. The `.claude/hooks/guard-reads.sh` hook enforces this.
-5. **Filter output:** `go test ./... 2>&1 | grep -v '^ok'` (`-v -run <Test>` only to debug one failure); `git diff --stat` first; `| head` anything long.
+5. **Filter output:** `go test ./... 2>&1 | grep -v '^ok'` (`-v -run <Test>` only to debug one failure); `git diff --stat` first; `| head` anything long; find with `grep -n 'HandleFunc' internal/adapter/httpapi/*.go` or `grep -n '^| \(GET\|POST\)' README.md` instead of reading files.
 6. **Full suite once per change,** after the last edit (leave it to `pr-shipper` when it ships). On failure: fix, rerun that package, then the full suite once more.
-7. **Check UI with headless DOM text;** at most one screenshot per visual change.
-8. **One `gh run watch` per PR; don't poll.** PR bodies, reviews and reports: short bullets plus the test plan.
-9. **Find, don't read:** `grep -n 'HandleFunc' internal/adapter/httpapi/*.go`; `go test ./internal/<pkg> -v -run <Test>`; `grep -n '^| \(GET\|POST\)' README.md`.
-10. **Portable probes:** bash 3.2 (no `declare -A`), python3 3.6 (no `capture_output`), Node 26 (`nvm use` before `node --test`). Use `curl -sS | jq`, one probe loop, scratchpad scripts for multi-step logic; Read before Write; `lsof -i :PORT` before starting a server.
-11. **Services:** use `npm run services:*` in `../job-board-frontend`, never hand-rolled background servers. After merging new routes or backend behavior, `npm run services:restart` before live checks and tell the user it clears the saved resume.
+7. **One `gh run watch` per PR; don't poll.** Check UI with headless DOM text, at most one screenshot per visual change. PR bodies, reviews and reports: short bullets plus the test plan.
+8. **Portable probes:** macOS BSD tools (no `sed -i`; edit with the Edit tool or python3), bash 3.2 (no `declare -A`), python3 3.6 (no `capture_output`), Node 26 (`nvm use` before `node --test`). Use `curl -sS | jq`, one probe loop, scratchpad scripts for multi-step logic; Read before Write; `lsof -i :PORT` before starting a server.
+9. **Services:** use `npm run services:*` in `../job-board-frontend`, never hand-rolled background servers. After merging new routes or backend behavior, `npm run services:restart` before live checks and tell the user it clears the saved resume.
+10. **Installs:** before `brew install`, run `brew info <f>` and check for a bottle; if it would compile from source, or runs over 2 minutes, kill it and use the release binary in `~/.local/<tool>`.
+11. **Git safety:** never pipe `git checkout`/`switch`/`commit`/`push` into `tail` or `head`; run `git branch --show-current` before the first commit and branch before editing.
 12. **Series:** one subagent per PR and per repo; batch small related changes into one PR. Every subagent prompt says:
     - CLAUDE.md is already in your context; don't read it. The only exception is the other repo's CLAUDE.md during cross-repo work, and then only by section.
     - Skills and agents can't be invoked; read their steps once with `grep -n`/`sed -n`.

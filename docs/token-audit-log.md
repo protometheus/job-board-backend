@@ -37,3 +37,11 @@ Evidence and history behind the **Token efficiency** rules in `CLAUDE.md`. The `
 
 - CLAUDE.md is loaded on every turn and into every subagent, so subagents reading it again doubled it in context. Rules 4 and 12 now forbid reading it; `.claude/hooks/guard-reads.sh` blocks `cat` of CLAUDE.md/README.md and multi-file `cat`.
 - The Token efficiency section was cut to terse rules and its evidence moved here. `go test` runs without `-v` by default; `contract-sync` runs on Sonnet.
+
+## Local LLM resume review (backend #39, #41, fix/review-leftovers)
+
+- Session window: 90 turns, average context about 102k (peak 132k), about 9.0M cache-read tokens, 71k output, no compaction (rule 1).
+- `brew install ollama` had no bottle for this macOS and compiled LLVM from source for about 25 minutes before the release tarball was used instead (rule 10).
+- A `git checkout -b ... | tail` swallowed a failure, so a commit landed on local main and had to be moved (rule 11).
+- A BSD `sed` invocation failed and was redone with python3 (rule 8).
+- Rules 5 and 9, and 7 and 8, were merged to stay at 12 rules.
