@@ -48,7 +48,7 @@ Configuration comes from environment variables, all optional:
 | `BOARDS_PAGE_SIZE` | `25` | Jobs per page (5–100) |
 | `REVIEW_MODE` | `rules` | `llm` makes `POST /api/resume/review` use a local Ollama model, and the rules if it is unreachable (suggestions then have `rule: "model"`) |
 | `OLLAMA_URL` | `http://127.0.0.1:11434` | Local Ollama; only loopback URLs are accepted, anything else is replaced by the default |
-| `OLLAMA_MODEL` | `qwen3:8b` | Model used for the review (`ollama pull qwen3:8b`); text over 20 KB uses the rules |
+| `OLLAMA_MODEL` | `qwen3:4b` | Model used for the review (`ollama pull qwen3:4b`); text over 20 KB uses the rules |
 
 ## API
 

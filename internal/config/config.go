@@ -25,7 +25,7 @@ type Config struct {
 
 const (
 	defaultOllamaURL   = "http://127.0.0.1:11434"
-	defaultOllamaModel = "qwen3:8b"
+	defaultOllamaModel = "qwen3:4b"
 )
 
 // DBPath is the SQLite file for the cache and posting history.

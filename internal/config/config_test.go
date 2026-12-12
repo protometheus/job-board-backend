@@ -33,7 +33,7 @@ func TestValuesAreClamped(t *testing.T) {
 
 func TestReviewModeAndLoopbackOnlyOllama(t *testing.T) {
 	d := Load(env(nil))
-	if d.ReviewWithLLM || d.OllamaURL != "http://127.0.0.1:11434" || d.OllamaModel != "qwen3:8b" {
+	if d.ReviewWithLLM || d.OllamaURL != "http://127.0.0.1:11434" || d.OllamaModel != "qwen3:4b" {
 		t.Errorf("defaults = %+v", d)
 	}
 	c := Load(env(map[string]string{"REVIEW_MODE": " LLM ", "OLLAMA_URL": "http://localhost:9999/", "OLLAMA_MODEL": "m"}))
