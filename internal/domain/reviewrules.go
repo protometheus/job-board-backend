@@ -82,11 +82,21 @@ func fillerFindings(text string) []finding {
 	return out
 }
 
+// spacingFindings flags a run of spaces between words, unless its line has
+// more than one: several on a line are taken to be deliberate alignment.
 func spacingFindings(text string) []finding {
-	var out []finding
+	var runs [][]int
 	for _, m := range spaceRunRe.FindAllStringIndex(text, -1) {
 		if m[0] == 0 || m[1] == len(text) || text[m[0]-1] == '\n' || text[m[1]] == '\n' || text[m[1]] == '\r' {
 			continue // indentation and trailing spaces aren't double spaces between words
+		}
+		runs = append(runs, m)
+	}
+	var out []finding
+	for i, m := range runs {
+		if (i > 0 && !strings.Contains(text[runs[i-1][1]:m[0]], "\n")) ||
+			(i+1 < len(runs) && !strings.Contains(text[m[1]:runs[i+1][0]], "\n")) {
+			continue
 		}
 		out = append(out, finding{rule: RuleSpacing, title: "Fix the spacing",
 			detail: "Use a single space between words.", start: m[0], end: m[1], replacement: replaceWith(" ")})
