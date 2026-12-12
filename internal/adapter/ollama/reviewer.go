@@ -150,17 +150,18 @@ func cleanDrafts(in []modelDraft) []domain.Draft {
 	return out
 }
 
-var numberRe = regexp.MustCompile(`\d+(?:[.,]\d+)?`)
+var numberRe = regexp.MustCompile(`(?i)\d+(?:[.,]\d+)?|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million|billion|dozens?|double|triple|half)\b`)
 
-// inventsNumbers reports whether rep has a number that original lacks: a
+// inventsNumbers reports whether rep has a number (digits or a word such as
+// "three" or "dozens") that original lacks: a
 // rewrite may not add facts, and a made-up metric is the worst kind.
 func inventsNumbers(original, rep string) bool {
 	had := map[string]bool{}
 	for _, n := range numberRe.FindAllString(original, -1) {
-		had[n] = true
+		had[strings.ToLower(n)] = true
 	}
 	for _, n := range numberRe.FindAllString(rep, -1) {
-		if !had[n] {
+		if !had[strings.ToLower(n)] {
 			return true
 		}
 	}

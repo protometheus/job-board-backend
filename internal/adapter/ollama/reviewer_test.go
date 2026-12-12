@@ -85,9 +85,11 @@ func TestInventedNumbersAreDropped(t *testing.T) {
 	in := []modelDraft{
 		{Kind: "fix", Title: "a", Original: "Built dashboards", Replacement: "Built dashboards used by 50+ people"},
 		{Kind: "fix", Title: "b", Original: "Cut load time from 12s to 2s", Replacement: "Reduced load time from 12s to 2s"},
+		{Kind: "fix", Title: "c", Original: "Led a team", Replacement: "Led a team of three engineers"},
+		{Kind: "fix", Title: "d", Original: "Led three teams", Replacement: "Directed Three teams"},
 	}
 	out := cleanDrafts(in)
-	if len(out) != 1 || out[0].Title != "b" {
+	if len(out) != 2 || out[0].Title != "b" || out[1].Title != "d" {
 		t.Errorf("want only the rewrite that adds no numbers, got %+v", out)
 	}
 }
