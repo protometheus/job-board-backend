@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 	"unicode"
@@ -26,7 +27,7 @@ const (
 	maxTitleRunes    = 80
 	maxDetailRunes   = 300
 	maxOriginalBytes = 400
-	requestTimeout   = 80 * time.Second // under the server's 90 s write timeout
+	requestTimeout   = 150 * time.Second // CPU-only models are slow; the handler extends its write deadline to match
 )
 
 // ErrTooLong means the text is more than the model's window can take.
@@ -48,13 +49,13 @@ func New(baseURL, model string) *Reviewer {
 func noRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
 type chatRequest struct {
-	Model     string         `json:"model"`
-	Messages  []message      `json:"messages"`
-	Stream    bool           `json:"stream"`
-	Think     bool           `json:"think"`
-	Format    map[string]any `json:"format"`
-	KeepAlive string         `json:"keep_alive"`
-	Options   map[string]any `json:"options"`
+	Model     string          `json:"model"`
+	Messages  []message       `json:"messages"`
+	Stream    bool            `json:"stream"`
+	Think     bool            `json:"think"`
+	Format    json.RawMessage `json:"format"`
+	KeepAlive string          `json:"keep_alive"`
+	Options   map[string]any  `json:"options"`
 }
 
 type message struct {
@@ -93,7 +94,7 @@ func (r *Reviewer) Review(ctx context.Context, text, targetRole string) (usecase
 
 func (r *Reviewer) chat(ctx context.Context, text, targetRole string) (string, error) {
 	body, err := json.Marshal(chatRequest{
-		Model: r.model, Stream: false, Think: false, Format: responseSchema, KeepAlive: "30m",
+		Model: r.model, Stream: false, Think: false, Format: json.RawMessage(responseSchema), KeepAlive: "30m",
 		Options: map[string]any{"temperature": 0.2, "num_ctx": 8192},
 		Messages: []message{{Role: "system", Content: systemPrompt},
 			{Role: "user", Content: userPrompt(text, targetRole)}},
@@ -135,7 +136,8 @@ func cleanDrafts(in []modelDraft) []domain.Draft {
 		d := domain.Draft{Title: clip(m.Title, maxTitleRunes), Detail: clip(m.Detail, maxDetailRunes), Original: m.Original}
 		if m.Kind == "fix" {
 			rep := strings.TrimSpace(m.Replacement)
-			if rep == "" || len(rep) > 2*len(m.Original)+200 || strings.ContainsFunc(rep, unicode.IsControl) {
+			if rep == "" || len(rep) > 2*len(m.Original)+200 || strings.ContainsFunc(rep, unicode.IsControl) ||
+				inventsNumbers(m.Original, rep) {
 				continue
 			}
 			d.Replacement = &rep
@@ -146,6 +148,23 @@ func cleanDrafts(in []modelDraft) []domain.Draft {
 		out = append(out, d)
 	}
 	return out
+}
+
+var numberRe = regexp.MustCompile(`\d+(?:[.,]\d+)?`)
+
+// inventsNumbers reports whether rep has a number that original lacks: a
+// rewrite may not add facts, and a made-up metric is the worst kind.
+func inventsNumbers(original, rep string) bool {
+	had := map[string]bool{}
+	for _, n := range numberRe.FindAllString(original, -1) {
+		had[n] = true
+	}
+	for _, n := range numberRe.FindAllString(rep, -1) {
+		if !had[n] {
+			return true
+		}
+	}
+	return false
 }
 
 func clip(s string, maxRunes int) string {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/protometheus/job-board-backend/internal/usecase"
 )
@@ -13,6 +14,8 @@ import (
 type ReviewManager interface {
 	Review(ctx context.Context, text, targetRole string) (usecase.Review, error)
 }
+
+const reviewWriteTimeout = 170 * time.Second
 
 const (
 	maxDismissed      = 2000
@@ -58,6 +61,8 @@ func (h *handler) reviewResume(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "targetRole must be a job title of at most 100 characters, and dismissed a list of ids")
 		return
 	}
+	// A local model can take longer than the server's write timeout.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(reviewWriteTimeout))
 	review, err := h.reviews.Review(r.Context(), req.Text, target)
 	if err != nil {
 		h.fail(w, err)

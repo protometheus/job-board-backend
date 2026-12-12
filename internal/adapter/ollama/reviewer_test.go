@@ -80,3 +80,14 @@ func TestCleanDraftsCapsAndSanitizes(t *testing.T) {
 		t.Errorf("got %d drafts, title %q", len(out), out[0].Title)
 	}
 }
+
+func TestInventedNumbersAreDropped(t *testing.T) {
+	in := []modelDraft{
+		{Kind: "fix", Title: "a", Original: "Built dashboards", Replacement: "Built dashboards used by 50+ people"},
+		{Kind: "fix", Title: "b", Original: "Cut load time from 12s to 2s", Replacement: "Reduced load time from 12s to 2s"},
+	}
+	out := cleanDrafts(in)
+	if len(out) != 1 || out[0].Title != "b" {
+		t.Errorf("want only the rewrite that adds no numbers, got %+v", out)
+	}
+}
