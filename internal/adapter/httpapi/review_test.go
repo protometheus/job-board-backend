@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/protometheus/job-board-backend/internal/domain"
 	"github.com/protometheus/job-board-backend/internal/usecase"
@@ -99,5 +101,28 @@ func TestReviewRejectsBadRequests(t *testing.T) {
 	}
 	if rec := do(srv, "GET", reviewPath, nil, ""); rec.Code != 404 {
 		t.Errorf("GET has no route (404), got %d", rec.Code)
+	}
+}
+
+// deadlineRecorder records the write deadline the handler asks for.
+type deadlineRecorder struct {
+	*httptest.ResponseRecorder
+	deadline time.Time
+}
+
+func (d *deadlineRecorder) SetWriteDeadline(t time.Time) error { d.deadline = t; return nil }
+
+func TestReviewExtendsWriteDeadlineForSlowModels(t *testing.T) {
+	req := httptest.NewRequest("POST", reviewPath, strings.NewReader(`{"text":"x"}`))
+	req.Host = host
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Origin", appOrigin)
+	rec := &deadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
+	newReviewServer(&fakeReviews{}).ServeHTTP(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("status %d", rec.Code)
+	}
+	if got := time.Until(rec.deadline); got < reviewWriteTimeout-5*time.Second || got > reviewWriteTimeout {
+		t.Errorf("write deadline is %v ahead, want about %v", got, reviewWriteTimeout)
 	}
 }
