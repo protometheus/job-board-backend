@@ -1,0 +1,178 @@
+[
+  {
+    "request": "GET /api/boards/search (no sources)",
+    "status": 400,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "sources must be a comma-separated subset of: remotive, jobicy, flaky"
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=evil (unknown source)",
+    "status": 400,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "sources must be a comma-separated subset of: remotive, jobicy, flaky"
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=remotive&sort=evil",
+    "status": 400,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "sort must be one of: relevance, newest, title, company, match"
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=remotive&page=0",
+    "status": 400,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "page must be a positive integer"
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=remotive&maxAge=45",
+    "status": 400,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "maxAge must be one of: 1, 3, 7, 14, 30, 90, any (days)"
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=remotive&level=wizard",
+    "status": 400,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "level must be a comma-separated subset of: junior, mid, senior, staff"
+    }
+  },
+  {
+    "request": "GET /api/titles?limit=99",
+    "status": 400,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "limit must be an integer from 1 to 20"
+    }
+  },
+  {
+    "request": "GET /api/jobs (unknown route)",
+    "status": 404,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "Not found"
+    }
+  },
+  {
+    "request": "GET /healthz (foreign host)",
+    "status": 403,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "Forbidden host"
+    }
+  },
+  {
+    "request": "POST /api/cache/clear (foreign origin)",
+    "status": 403,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "Forbidden origin"
+    }
+  },
+  {
+    "request": "POST /api/cache/clear (no origin)",
+    "status": 403,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "Forbidden origin"
+    }
+  },
+  {
+    "request": "POST /api/cache/clear (wrong content type)",
+    "status": 415,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "Content-Type must be application/json"
+    }
+  },
+  {
+    "request": "POST /api/cache/clear (invalid JSON)",
+    "status": 400,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "Invalid JSON"
+    }
+  },
+  {
+    "request": "GET /api/resume (none saved)",
+    "status": 404,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "No resume uploaded"
+    }
+  },
+  {
+    "request": "PUT /api/resume/target (none saved)",
+    "status": 404,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "No resume uploaded"
+    }
+  },
+  {
+    "request": "PUT /api/resume/skills (none saved)",
+    "status": 404,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "No resume uploaded"
+    }
+  },
+  {
+    "request": "DELETE /api/resume (none saved)",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "deleted": false
+    }
+  },
+  {
+    "request": "PUT /api/resume (unsupported type)",
+    "status": 415,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "Upload a .pdf, .docx, .txt or .md file"
+    }
+  },
+  {
+    "request": "PUT /api/resume (bad base64)",
+    "status": 400,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "contentBase64 must be base64"
+    }
+  },
+  {
+    "request": "PUT /api/resume (no skills)",
+    "status": 422,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "No skills were recognized in this resume"
+    }
+  },
+  {
+    "request": "POST /api/resume/review (invalid JSON)",
+    "status": 400,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "Invalid JSON"
+    }
+  },
+  {
+    "request": "POST /api/resume/review (foreign origin)",
+    "status": 403,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "Forbidden origin"
+    }
+  }
+]

@@ -1,0 +1,42 @@
+{
+  "jobs": [
+    {
+      "id": "jobicy:5001",
+      "source": "jobicy",
+      "sourceName": "Jobicy",
+      "title": "AI Engineer",
+      "company": "Arize",
+      "location": "USA",
+      "workplaceType": "Remote",
+      "postedAt": "2026-11-30T17:16:48Z",
+      "salary": "$120K – $160K/yr",
+      "tags": [
+        "Software",
+        "AI"
+      ],
+      "url": "https://jobicy.com/jobs/5001-ai-engineer",
+      "applyUrl": "https://jobicy.com/jobs/5001-ai-engineer",
+      "description": "Ship models.\n\nPython and PyTorch.",
+      "searchText": "ai engineer arize software ai ship models.\n\npython and pytorch."
+    },
+    {
+      "id": "jobicy:5002",
+      "source": "jobicy",
+      "sourceName": "Jobicy",
+      "title": "Support Specialist",
+      "company": "Soylent",
+      "location": "Anywhere",
+      "workplaceType": "Remote",
+      "postedAt": "2026-11-27T09:00:00Z",
+      "salary": "",
+      "tags": [
+        "Support"
+      ],
+      "url": "https://jobicy.com/jobs/5002-support",
+      "applyUrl": "https://jobicy.com/jobs/5002-support",
+      "description": "Help customers.",
+      "searchText": "support specialist soylent support help customers."
+    }
+  ],
+  "next": "1"
+}

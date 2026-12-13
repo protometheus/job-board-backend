@@ -113,6 +113,10 @@ quiet gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" \
 quiet gcloud iam service-accounts add-iam-policy-binding "$INVOKER_SA" \
   --member "user:$USER_ACCOUNT" --role roles/iam.serviceAccountTokenCreator
 
+# The deploy account mints the invoker's token for the post-deploy live tests (scripts/live-test.sh).
+quiet gcloud iam service-accounts add-iam-policy-binding "$INVOKER_SA" \
+  --member "serviceAccount:$DEPLOY_SA" --role roles/iam.serviceAccountTokenCreator
+
 # The service exists only after the first deploy; then the invoker account may call it.
 if gcloud run services describe "$SERVICE" --region "$REGION" >/dev/null 2>&1; then
   quiet gcloud run services add-iam-policy-binding "$SERVICE" --region "$REGION" \
@@ -128,6 +132,7 @@ set_var GCP_WIF_PROVIDER "$POOL_NAME/providers/$PROVIDER"
 set_var GCP_DEPLOY_SA "$DEPLOY_SA"
 set_var GCP_RUNTIME_SA "$RUNTIME_SA"
 set_var GCP_INVOKER_SA "$INVOKER_SA"
+set_var GCP_LIVE_TESTS 1
 set_var GCP_MODEL_BUCKET "$MODEL_BUCKET"
 set_var GCP_OLLAMA_MODEL "${OLLAMA_MODEL:-$(gh variable get GCP_OLLAMA_MODEL --repo "$REPO" 2>/dev/null || echo "$DEFAULT_MODEL")}"
 set_var GCP_SERVICE_HOST "$SERVICE-$PROJECT_NUMBER.$REGION.run.app"

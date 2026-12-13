@@ -132,6 +132,9 @@ These are the user's settings for this project. Change them only when the user a
 
   Everything else counts as small and gets no test run: docs only, comments, or a fix of about 30 lines or fewer in one non-core file.
 - **Still write tests.** New behavior gets a test, even when the tests aren't run.
+- **Regression layers:** HTTP contract goldens (`internal/adapter/httpapi/testdata/golden`), the policy and resume corpus (`internal/domain/testdata`), board mapping goldens (`internal/adapter/boards/testdata`). They run in `go test ./...`; regenerate only with `-update` (helper: `internal/golden`) and review the diff. A route, policy or board change that alters their output updates them in the same PR.
+- **Integration tests** live in `test/integration` (build tag `integration`, skipped unless `LIVE_BASE_URL` is set, no internal imports): `go test -tags integration -count=1 ./test/integration/...` against a local service, or `scripts/live-test.sh` against Cloud Run. `deploy.yml` runs the script after a deploy when the repo variable `GCP_LIVE_TESTS` is `1`; `scripts/gcp-bootstrap.sh` sets it and grants the deploy account `roles/iam.serviceAccountTokenCreator` on the invoker account, so re-run it once after the PR that added this.
+- **Keep the README Testing section current.** Any change to tests or to the test architecture (a new layer, golden or corpus, a new integration check, changed commands or variables) must update the README "Testing" section (layers, coverage table, known gaps) in the same PR.
 - **CI runs gofmt, vet and `go test -race` on every PR and merge.** Report CI results when you open or merge a PR.
 
 ## Shipping changes

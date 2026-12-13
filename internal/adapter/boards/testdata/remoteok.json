@@ -1,0 +1,6 @@
+[{"legal": "terms of service"},
+ {"id": "1001", "position": "Staff Backend Engineer", "company": "Acme Labs", "location": "", "date": "2026-11-30T03:40:43+00:00",
+  "salary_min": 160000, "salary_max": 210000, "tags": ["golang", "postgres", "aws"], "url": "https://remoteOK.com/remote-jobs/staff-backend-1001",
+  "apply_url": "https://remoteok.com/l/1001", "description": "<p>Build &amp; run the <strong>core API</strong>.</p><ul><li>Go</li><li>PostgreSQL</li></ul>"},
+ {"id": 1002, "position": "Product Designer", "company": "Globex", "location": "United States", "date": "2026-11-28T10:00:00Z",
+  "salary_min": 0, "salary_max": 0, "tags": ["design"], "url": "https://remoteok.com/remote-jobs/designer-1002", "description": "<p>Design things.</p>"}]

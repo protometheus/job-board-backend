@@ -1,0 +1,861 @@
+[
+  {
+    "request": "GET /api/boards/search?sources=remotive,jobicy,flaky",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "cached": false,
+      "count": 2,
+      "hasMore": true,
+      "jobs": [
+        {
+          "ageDays": 8,
+          "applyUrl": "https://example.com/jobicy/1/apply",
+          "company": "Initech",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- Python, SQL and machine learning",
+          "id": "jobicy:1",
+          "lastRepostedAt": null,
+          "location": "USA",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-11-26T12:00:00.000Z",
+          "repostCount": 0,
+          "salary": "",
+          "source": "jobicy",
+          "sourceName": "Jobicy",
+          "tags": [
+            "Python",
+            "SQL"
+          ],
+          "title": "Data Scientist",
+          "url": "https://example.com/jobicy/1",
+          "workplaceType": "Remote"
+        },
+        {
+          "ageDays": 2,
+          "applyUrl": "https://example.com/remotive/1/apply",
+          "company": "Acme",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- Go, PostgreSQL and AWS experience",
+          "id": "remotive:1",
+          "lastRepostedAt": "2026-12-02T12:00:00.000Z",
+          "location": "USA Only",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-12-02T12:00:00.000Z",
+          "repostCount": 1,
+          "salary": "$150K – $190K/yr",
+          "source": "remotive",
+          "sourceName": "Remotive",
+          "tags": [
+            "Go",
+            "Postgres"
+          ],
+          "title": "Senior Go Engineer",
+          "url": "https://example.com/remotive/1",
+          "workplaceType": "Remote"
+        }
+      ],
+      "maxAge": "30",
+      "nearMaxCount": 0,
+      "page": 1,
+      "pageSize": 2,
+      "searchedAt": "2026-12-04T12:00:00.000Z",
+      "sort": "relevance",
+      "sources": [
+        {
+          "count": 0,
+          "error": "Unavailable right now",
+          "homepage": "https://flaky.example",
+          "id": "flaky",
+          "name": "Flaky"
+        },
+        {
+          "cached": false,
+          "count": 1,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://jobicy.com",
+          "id": "jobicy",
+          "name": "Jobicy"
+        },
+        {
+          "cached": false,
+          "count": 2,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://remotive.com",
+          "id": "remotive",
+          "name": "Remotive"
+        }
+      ],
+      "total": 3
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=remotive,jobicy,flaky&page=2",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "cached": true,
+      "count": 1,
+      "hasMore": false,
+      "jobs": [
+        {
+          "ageDays": 5,
+          "applyUrl": "https://example.com/remotive/2/apply",
+          "company": "Globex",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- React, TypeScript and CSS",
+          "id": "remotive:2",
+          "lastRepostedAt": null,
+          "location": "United States",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-11-29T12:00:00.000Z",
+          "repostCount": 0,
+          "salary": "",
+          "source": "remotive",
+          "sourceName": "Remotive",
+          "tags": [
+            "React",
+            "TypeScript"
+          ],
+          "title": "Frontend Developer",
+          "url": "https://example.com/remotive/2",
+          "workplaceType": "Hybrid"
+        }
+      ],
+      "maxAge": "30",
+      "nearMaxCount": 0,
+      "page": 2,
+      "pageSize": 2,
+      "searchedAt": "2026-12-04T12:00:00.000Z",
+      "sort": "relevance",
+      "sources": [
+        {
+          "count": 0,
+          "error": "Unavailable right now",
+          "homepage": "https://flaky.example",
+          "id": "flaky",
+          "name": "Flaky"
+        },
+        {
+          "cached": false,
+          "count": 1,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://jobicy.com",
+          "id": "jobicy",
+          "name": "Jobicy"
+        },
+        {
+          "cached": false,
+          "count": 2,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://remotive.com",
+          "id": "remotive",
+          "name": "Remotive"
+        }
+      ],
+      "total": 3
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=remotive,jobicy,flaky&q=go+engineer",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "cached": false,
+      "count": 1,
+      "hasMore": false,
+      "jobs": [
+        {
+          "ageDays": 2,
+          "applyUrl": "https://example.com/remotive/1/apply",
+          "company": "Acme",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- Go, PostgreSQL and AWS experience",
+          "id": "remotive:1",
+          "lastRepostedAt": "2026-12-02T12:00:00.000Z",
+          "location": "USA Only",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-12-02T12:00:00.000Z",
+          "repostCount": 1,
+          "salary": "$150K – $190K/yr",
+          "source": "remotive",
+          "sourceName": "Remotive",
+          "tags": [
+            "Go",
+            "Postgres"
+          ],
+          "title": "Senior Go Engineer",
+          "url": "https://example.com/remotive/1",
+          "workplaceType": "Remote"
+        }
+      ],
+      "maxAge": "30",
+      "nearMaxCount": 0,
+      "page": 1,
+      "pageSize": 2,
+      "searchedAt": "2026-12-04T12:00:00.000Z",
+      "sort": "relevance",
+      "sources": [
+        {
+          "count": 0,
+          "error": "Unavailable right now",
+          "homepage": "https://flaky.example",
+          "id": "flaky",
+          "name": "Flaky"
+        },
+        {
+          "cached": true,
+          "count": 0,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://jobicy.com",
+          "id": "jobicy",
+          "name": "Jobicy"
+        },
+        {
+          "cached": true,
+          "count": 1,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://remotive.com",
+          "id": "remotive",
+          "name": "Remotive"
+        }
+      ],
+      "total": 1
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=remotive,jobicy,flaky&q=engineer&location=California",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "cached": false,
+      "count": 2,
+      "hasMore": false,
+      "jobs": [
+        {
+          "ageDays": 2,
+          "applyUrl": "https://example.com/remotive/1/apply",
+          "company": "Acme",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- Go, PostgreSQL and AWS experience",
+          "id": "remotive:1",
+          "lastRepostedAt": "2026-12-02T12:00:00.000Z",
+          "location": "USA Only",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-12-02T12:00:00.000Z",
+          "repostCount": 1,
+          "salary": "$150K – $190K/yr",
+          "source": "remotive",
+          "sourceName": "Remotive",
+          "tags": [
+            "Go",
+            "Postgres"
+          ],
+          "title": "Senior Go Engineer",
+          "url": "https://example.com/remotive/1",
+          "workplaceType": "Remote"
+        },
+        {
+          "ageDays": 5,
+          "applyUrl": "https://example.com/remotive/2/apply",
+          "company": "Globex",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- React, TypeScript and CSS",
+          "id": "remotive:2",
+          "lastRepostedAt": null,
+          "location": "United States",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-11-29T12:00:00.000Z",
+          "repostCount": 0,
+          "salary": "",
+          "source": "remotive",
+          "sourceName": "Remotive",
+          "tags": [
+            "React",
+            "TypeScript"
+          ],
+          "title": "Frontend Developer",
+          "url": "https://example.com/remotive/2",
+          "workplaceType": "Hybrid"
+        }
+      ],
+      "maxAge": "30",
+      "nearMaxCount": 0,
+      "page": 1,
+      "pageSize": 2,
+      "searchedAt": "2026-12-04T12:00:00.000Z",
+      "sort": "relevance",
+      "sources": [
+        {
+          "count": 0,
+          "error": "Unavailable right now",
+          "homepage": "https://flaky.example",
+          "id": "flaky",
+          "name": "Flaky"
+        },
+        {
+          "cached": true,
+          "count": 0,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://jobicy.com",
+          "id": "jobicy",
+          "name": "Jobicy"
+        },
+        {
+          "cached": true,
+          "count": 2,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://remotive.com",
+          "id": "remotive",
+          "name": "Remotive"
+        }
+      ],
+      "total": 2
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=remotive,jobicy,flaky&sort=newest",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "cached": true,
+      "count": 2,
+      "hasMore": true,
+      "jobs": [
+        {
+          "ageDays": 2,
+          "applyUrl": "https://example.com/remotive/1/apply",
+          "company": "Acme",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- Go, PostgreSQL and AWS experience",
+          "id": "remotive:1",
+          "lastRepostedAt": "2026-12-02T12:00:00.000Z",
+          "location": "USA Only",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-12-02T12:00:00.000Z",
+          "repostCount": 1,
+          "salary": "$150K – $190K/yr",
+          "source": "remotive",
+          "sourceName": "Remotive",
+          "tags": [
+            "Go",
+            "Postgres"
+          ],
+          "title": "Senior Go Engineer",
+          "url": "https://example.com/remotive/1",
+          "workplaceType": "Remote"
+        },
+        {
+          "ageDays": 5,
+          "applyUrl": "https://example.com/remotive/2/apply",
+          "company": "Globex",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- React, TypeScript and CSS",
+          "id": "remotive:2",
+          "lastRepostedAt": null,
+          "location": "United States",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-11-29T12:00:00.000Z",
+          "repostCount": 0,
+          "salary": "",
+          "source": "remotive",
+          "sourceName": "Remotive",
+          "tags": [
+            "React",
+            "TypeScript"
+          ],
+          "title": "Frontend Developer",
+          "url": "https://example.com/remotive/2",
+          "workplaceType": "Hybrid"
+        }
+      ],
+      "maxAge": "30",
+      "nearMaxCount": 0,
+      "page": 1,
+      "pageSize": 2,
+      "searchedAt": "2026-12-04T12:00:00.000Z",
+      "sort": "newest",
+      "sources": [
+        {
+          "count": 0,
+          "error": "Unavailable right now",
+          "homepage": "https://flaky.example",
+          "id": "flaky",
+          "name": "Flaky"
+        },
+        {
+          "cached": false,
+          "count": 1,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://jobicy.com",
+          "id": "jobicy",
+          "name": "Jobicy"
+        },
+        {
+          "cached": false,
+          "count": 2,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://remotive.com",
+          "id": "remotive",
+          "name": "Remotive"
+        }
+      ],
+      "total": 3
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=remotive,jobicy,flaky&sort=title",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "cached": true,
+      "count": 2,
+      "hasMore": true,
+      "jobs": [
+        {
+          "ageDays": 8,
+          "applyUrl": "https://example.com/jobicy/1/apply",
+          "company": "Initech",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- Python, SQL and machine learning",
+          "id": "jobicy:1",
+          "lastRepostedAt": null,
+          "location": "USA",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-11-26T12:00:00.000Z",
+          "repostCount": 0,
+          "salary": "",
+          "source": "jobicy",
+          "sourceName": "Jobicy",
+          "tags": [
+            "Python",
+            "SQL"
+          ],
+          "title": "Data Scientist",
+          "url": "https://example.com/jobicy/1",
+          "workplaceType": "Remote"
+        },
+        {
+          "ageDays": 5,
+          "applyUrl": "https://example.com/remotive/2/apply",
+          "company": "Globex",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- React, TypeScript and CSS",
+          "id": "remotive:2",
+          "lastRepostedAt": null,
+          "location": "United States",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-11-29T12:00:00.000Z",
+          "repostCount": 0,
+          "salary": "",
+          "source": "remotive",
+          "sourceName": "Remotive",
+          "tags": [
+            "React",
+            "TypeScript"
+          ],
+          "title": "Frontend Developer",
+          "url": "https://example.com/remotive/2",
+          "workplaceType": "Hybrid"
+        }
+      ],
+      "maxAge": "30",
+      "nearMaxCount": 0,
+      "page": 1,
+      "pageSize": 2,
+      "searchedAt": "2026-12-04T12:00:00.000Z",
+      "sort": "title",
+      "sources": [
+        {
+          "count": 0,
+          "error": "Unavailable right now",
+          "homepage": "https://flaky.example",
+          "id": "flaky",
+          "name": "Flaky"
+        },
+        {
+          "cached": false,
+          "count": 1,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://jobicy.com",
+          "id": "jobicy",
+          "name": "Jobicy"
+        },
+        {
+          "cached": false,
+          "count": 2,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://remotive.com",
+          "id": "remotive",
+          "name": "Remotive"
+        }
+      ],
+      "total": 3
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=remotive,jobicy,flaky&sort=company",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "cached": true,
+      "count": 2,
+      "hasMore": true,
+      "jobs": [
+        {
+          "ageDays": 2,
+          "applyUrl": "https://example.com/remotive/1/apply",
+          "company": "Acme",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- Go, PostgreSQL and AWS experience",
+          "id": "remotive:1",
+          "lastRepostedAt": "2026-12-02T12:00:00.000Z",
+          "location": "USA Only",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-12-02T12:00:00.000Z",
+          "repostCount": 1,
+          "salary": "$150K – $190K/yr",
+          "source": "remotive",
+          "sourceName": "Remotive",
+          "tags": [
+            "Go",
+            "Postgres"
+          ],
+          "title": "Senior Go Engineer",
+          "url": "https://example.com/remotive/1",
+          "workplaceType": "Remote"
+        },
+        {
+          "ageDays": 5,
+          "applyUrl": "https://example.com/remotive/2/apply",
+          "company": "Globex",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- React, TypeScript and CSS",
+          "id": "remotive:2",
+          "lastRepostedAt": null,
+          "location": "United States",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-11-29T12:00:00.000Z",
+          "repostCount": 0,
+          "salary": "",
+          "source": "remotive",
+          "sourceName": "Remotive",
+          "tags": [
+            "React",
+            "TypeScript"
+          ],
+          "title": "Frontend Developer",
+          "url": "https://example.com/remotive/2",
+          "workplaceType": "Hybrid"
+        }
+      ],
+      "maxAge": "30",
+      "nearMaxCount": 0,
+      "page": 1,
+      "pageSize": 2,
+      "searchedAt": "2026-12-04T12:00:00.000Z",
+      "sort": "company",
+      "sources": [
+        {
+          "count": 0,
+          "error": "Unavailable right now",
+          "homepage": "https://flaky.example",
+          "id": "flaky",
+          "name": "Flaky"
+        },
+        {
+          "cached": false,
+          "count": 1,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://jobicy.com",
+          "id": "jobicy",
+          "name": "Jobicy"
+        },
+        {
+          "cached": false,
+          "count": 2,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://remotive.com",
+          "id": "remotive",
+          "name": "Remotive"
+        }
+      ],
+      "total": 3
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=remotive,jobicy,flaky&remote=full&salary=listed",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "cached": true,
+      "count": 1,
+      "hasMore": false,
+      "jobs": [
+        {
+          "ageDays": 2,
+          "applyUrl": "https://example.com/remotive/1/apply",
+          "company": "Acme",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- Go, PostgreSQL and AWS experience",
+          "id": "remotive:1",
+          "lastRepostedAt": "2026-12-02T12:00:00.000Z",
+          "location": "USA Only",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-12-02T12:00:00.000Z",
+          "repostCount": 1,
+          "salary": "$150K – $190K/yr",
+          "source": "remotive",
+          "sourceName": "Remotive",
+          "tags": [
+            "Go",
+            "Postgres"
+          ],
+          "title": "Senior Go Engineer",
+          "url": "https://example.com/remotive/1",
+          "workplaceType": "Remote"
+        }
+      ],
+      "maxAge": "30",
+      "nearMaxCount": 0,
+      "page": 1,
+      "pageSize": 2,
+      "searchedAt": "2026-12-04T12:00:00.000Z",
+      "sort": "relevance",
+      "sources": [
+        {
+          "count": 0,
+          "error": "Unavailable right now",
+          "homepage": "https://flaky.example",
+          "id": "flaky",
+          "name": "Flaky"
+        },
+        {
+          "cached": false,
+          "count": 0,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://jobicy.com",
+          "id": "jobicy",
+          "name": "Jobicy"
+        },
+        {
+          "cached": false,
+          "count": 1,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://remotive.com",
+          "id": "remotive",
+          "name": "Remotive"
+        }
+      ],
+      "total": 1
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=remotive,jobicy,flaky&level=senior&exclude=Globex",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "cached": true,
+      "count": 1,
+      "hasMore": false,
+      "jobs": [
+        {
+          "ageDays": 2,
+          "applyUrl": "https://example.com/remotive/1/apply",
+          "company": "Acme",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- Go, PostgreSQL and AWS experience",
+          "id": "remotive:1",
+          "lastRepostedAt": "2026-12-02T12:00:00.000Z",
+          "location": "USA Only",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-12-02T12:00:00.000Z",
+          "repostCount": 1,
+          "salary": "$150K – $190K/yr",
+          "source": "remotive",
+          "sourceName": "Remotive",
+          "tags": [
+            "Go",
+            "Postgres"
+          ],
+          "title": "Senior Go Engineer",
+          "url": "https://example.com/remotive/1",
+          "workplaceType": "Remote"
+        }
+      ],
+      "maxAge": "30",
+      "nearMaxCount": 0,
+      "page": 1,
+      "pageSize": 2,
+      "searchedAt": "2026-12-04T12:00:00.000Z",
+      "sort": "relevance",
+      "sources": [
+        {
+          "count": 0,
+          "error": "Unavailable right now",
+          "homepage": "https://flaky.example",
+          "id": "flaky",
+          "name": "Flaky"
+        },
+        {
+          "cached": false,
+          "count": 0,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://jobicy.com",
+          "id": "jobicy",
+          "name": "Jobicy"
+        },
+        {
+          "cached": false,
+          "count": 1,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://remotive.com",
+          "id": "remotive",
+          "name": "Remotive"
+        }
+      ],
+      "total": 1
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=remotive,jobicy,flaky&maxAge=3",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "cached": true,
+      "count": 1,
+      "hasMore": false,
+      "jobs": [
+        {
+          "ageDays": 2,
+          "applyUrl": "https://example.com/remotive/1/apply",
+          "company": "Acme",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- Go, PostgreSQL and AWS experience",
+          "id": "remotive:1",
+          "lastRepostedAt": "2026-12-02T12:00:00.000Z",
+          "location": "USA Only",
+          "match": null,
+          "nearMaxAge": true,
+          "postedAt": "2026-12-02T12:00:00.000Z",
+          "repostCount": 1,
+          "salary": "$150K – $190K/yr",
+          "source": "remotive",
+          "sourceName": "Remotive",
+          "tags": [
+            "Go",
+            "Postgres"
+          ],
+          "title": "Senior Go Engineer",
+          "url": "https://example.com/remotive/1",
+          "workplaceType": "Remote"
+        }
+      ],
+      "maxAge": "3",
+      "nearMaxCount": 1,
+      "page": 1,
+      "pageSize": 2,
+      "searchedAt": "2026-12-04T12:00:00.000Z",
+      "sort": "relevance",
+      "sources": [
+        {
+          "count": 0,
+          "error": "Unavailable right now",
+          "homepage": "https://flaky.example",
+          "id": "flaky",
+          "name": "Flaky"
+        },
+        {
+          "cached": false,
+          "count": 0,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://jobicy.com",
+          "id": "jobicy",
+          "name": "Jobicy"
+        },
+        {
+          "cached": false,
+          "count": 1,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://remotive.com",
+          "id": "remotive",
+          "name": "Remotive"
+        }
+      ],
+      "total": 1
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=jobicy&maxAge=any",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "cached": false,
+      "count": 2,
+      "hasMore": true,
+      "jobs": [
+        {
+          "ageDays": 8,
+          "applyUrl": "https://example.com/jobicy/1/apply",
+          "company": "Initech",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- Python, SQL and machine learning",
+          "id": "jobicy:1",
+          "lastRepostedAt": null,
+          "location": "USA",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-11-26T12:00:00.000Z",
+          "repostCount": 0,
+          "salary": "",
+          "source": "jobicy",
+          "sourceName": "Jobicy",
+          "tags": [
+            "Python",
+            "SQL"
+          ],
+          "title": "Data Scientist",
+          "url": "https://example.com/jobicy/1",
+          "workplaceType": "Remote"
+        },
+        {
+          "ageDays": 9,
+          "applyUrl": "https://example.com/jobicy/2/apply",
+          "company": "Acme",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- Go, PostgreSQL and AWS experience",
+          "id": "jobicy:2",
+          "lastRepostedAt": "2026-12-02T12:00:00.000Z",
+          "location": "USA Only",
+          "match": null,
+          "nearMaxAge": false,
+          "postedAt": "2026-11-25T12:00:00.000Z",
+          "repostCount": 1,
+          "salary": "$150K – $190K/yr",
+          "source": "jobicy",
+          "sourceName": "Jobicy",
+          "tags": [
+            "Go"
+          ],
+          "title": "Senior Go Engineer",
+          "url": "https://example.com/jobicy/2",
+          "workplaceType": "Remote"
+        }
+      ],
+      "maxAge": "any",
+      "nearMaxCount": 0,
+      "page": 1,
+      "pageSize": 2,
+      "searchedAt": "2026-12-04T12:00:00.000Z",
+      "sort": "relevance",
+      "sources": [
+        {
+          "cached": true,
+          "count": 3,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://jobicy.com",
+          "id": "jobicy",
+          "name": "Jobicy"
+        }
+      ],
+      "total": 3
+    }
+  }
+]

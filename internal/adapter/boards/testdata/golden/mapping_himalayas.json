@@ -1,0 +1,42 @@
+{
+  "jobs": [
+    {
+      "id": "himalayas:https://himalayas.app/companies/initech/jobs/data-engineer",
+      "source": "himalayas",
+      "sourceName": "Himalayas",
+      "title": "Data Engineer",
+      "company": "Initech",
+      "location": "Canada, United States",
+      "workplaceType": "Remote",
+      "postedAt": "2026-11-19T17:27:12Z",
+      "salary": "$75 – $95/hr",
+      "tags": [
+        "Data-Engineer",
+        "Python"
+      ],
+      "url": "https://himalayas.app/companies/initech/jobs/data-engineer",
+      "applyUrl": "https://himalayas.app/apply/1",
+      "description": "About\n\nWe’re hiring.\n\n• Python\n• SQL",
+      "searchText": "data engineer initech data-engineer python about\n\nwe’re hiring.\n\n• python\n• sql"
+    },
+    {
+      "id": "himalayas:https://himalayas.app/companies/umbrella/jobs/sre",
+      "source": "himalayas",
+      "sourceName": "Himalayas",
+      "title": "Site Reliability Engineer",
+      "company": "Umbrella",
+      "location": "Worldwide",
+      "workplaceType": "Remote",
+      "postedAt": "2026-11-29T08:00:00Z",
+      "salary": "$140K – $170K/yr",
+      "tags": [
+        "DevOps"
+      ],
+      "url": "https://himalayas.app/companies/umbrella/jobs/sre",
+      "applyUrl": "https://himalayas.app/companies/umbrella/jobs/sre",
+      "description": "Keep services up.",
+      "searchText": "site reliability engineer umbrella devops keep services up."
+    }
+  ],
+  "next": ""
+}

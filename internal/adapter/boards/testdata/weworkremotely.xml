@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
+<item><title>Acme Inc: Senior Backend Engineer</title><atom:link href="x" rel="self"/><link>https://weworkremotely.com/remote-jobs/acme-senior-backend</link>
+<region>USA Only</region><pubDate>Mon, 30 Nov 2026 15:04:05 +0000</pubDate><skills>Go, Postgres and AWS</skills><category>Programming</category>
+<description>&lt;p&gt;Build &amp;amp; ship.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Go&lt;/li&gt;&lt;/ul&gt;</description></item>
+<item><title>Globex: Customer Success Lead</title><link>https://weworkremotely.com/remote-jobs/globex-cs</link>
+<region>Anywhere in the World</region><pubDate>Sun, 29 Nov 2026 09:00:00 +0000</pubDate><category>Customer Support</category>
+<description>&lt;p&gt;Keep customers happy.&lt;/p&gt;</description></item>
+</channel></rss>

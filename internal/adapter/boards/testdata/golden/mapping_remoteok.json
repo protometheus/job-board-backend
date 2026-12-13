@@ -1,0 +1,43 @@
+{
+  "jobs": [
+    {
+      "id": "remoteok:1001",
+      "source": "remoteok",
+      "sourceName": "Remote OK",
+      "title": "Staff Backend Engineer",
+      "company": "Acme Labs",
+      "location": "Worldwide",
+      "workplaceType": "Remote",
+      "postedAt": "2026-11-30T03:40:43Z",
+      "salary": "$160K – $210K/yr",
+      "tags": [
+        "golang",
+        "postgres",
+        "aws"
+      ],
+      "url": "https://remoteOK.com/remote-jobs/staff-backend-1001",
+      "applyUrl": "https://remoteok.com/l/1001",
+      "description": "Build & run the core API.\n\n• Go\n• PostgreSQL",
+      "searchText": "staff backend engineer acme labs golang postgres aws build & run the core api.\n\n• go\n• postgresql"
+    },
+    {
+      "id": "remoteok:1002",
+      "source": "remoteok",
+      "sourceName": "Remote OK",
+      "title": "Product Designer",
+      "company": "Globex",
+      "location": "United States",
+      "workplaceType": "Remote",
+      "postedAt": "2026-11-28T10:00:00Z",
+      "salary": "",
+      "tags": [
+        "design"
+      ],
+      "url": "https://remoteok.com/remote-jobs/designer-1002",
+      "applyUrl": "https://remoteok.com/remote-jobs/designer-1002",
+      "description": "Design things.",
+      "searchText": "product designer globex design design things."
+    }
+  ],
+  "next": ""
+}

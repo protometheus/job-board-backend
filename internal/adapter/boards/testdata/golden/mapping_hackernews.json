@@ -1,0 +1,23 @@
+{
+  "jobs": [
+    {
+      "id": "hackernews:1",
+      "source": "hackernews",
+      "sourceName": "HN: Who is hiring?",
+      "title": "Growth Lead & Systems Administrator",
+      "company": "Synteq",
+      "location": "Austin, TX, REMOTE (US)",
+      "workplaceType": "Remote",
+      "postedAt": "2026-11-02T16:05:00Z",
+      "salary": "",
+      "tags": [
+        "Hacker News"
+      ],
+      "url": "https://news.ycombinator.com/item?id=1",
+      "applyUrl": "https://news.ycombinator.com/item?id=1",
+      "description": "Synteq | Growth Lead & Systems Administrator | Austin, TX | REMOTE (US) | Full-time\nWe run hardware.",
+      "searchText": "growth lead & systems administrator synteq hacker news synteq | growth lead & systems administrator | austin, tx | remote (us) | full-time\nwe run hardware."
+    }
+  ],
+  "next": ""
+}
