@@ -76,22 +76,40 @@ jobs:
         run: echo "ref=$(scripts/docker-build.sh --push | tail -1)" >> "$GITHUB_OUTPUT"
 
       # --no-allow-unauthenticated keeps the service private: callers need roles/run.invoker.
+      # Two containers share the instance's loopback: the service (ingress) and an Ollama sidecar
+      # that serves the resume-review model from a read-only Cloud Storage mount, on CPU.
+      # The service's default OLLAMA_URL (127.0.0.1:11434) reaches the sidecar.
       - name: Deploy to Cloud Run
         env:
           IMAGE: ${{ steps.image.outputs.ref }}
           RUNTIME_SA: ${{ vars.GCP_RUNTIME_SA }}
           SERVICE_HOST: ${{ vars.GCP_SERVICE_HOST }}
+          MODEL_BUCKET: ${{ vars.GCP_MODEL_BUCKET }}
+          OLLAMA_MODEL: ${{ vars.GCP_OLLAMA_MODEL }}
+          # ollama/ollama 0.12.6, pinned by digest.
+          OLLAMA_IMAGE: docker.io/ollama/ollama@sha256:a61a8fd395dbb931cc8cb1b5da7a2510746575c87113fdc45b647ee59ef7f808
           # The local web app, and the deployed web app reached through `npm run gcp:open` (port 3100).
           ALLOWED_ORIGINS: http://127.0.0.1:3000,http://localhost:3000,http://127.0.0.1:3100,http://localhost:3100,chrome-extension://hplmfekkgbifcdnghiplkfjbafalnegb
         run: |
           gcloud run deploy "$SERVICE" \
             --project "$GCP_PROJECT_ID" --region "$GCP_REGION" \
-            --image "$IMAGE" \
             --service-account "$RUNTIME_SA" \
             --no-allow-unauthenticated \
             --max-instances 1 --min-instances 0 \
-            --memory 512Mi --timeout 180 \
-            --set-env-vars "^@^HOST=0.0.0.0@DATA_DIR=/tmp/data@ALLOWED_HOSTS=${SERVICE_HOST}@ALLOWED_ORIGINS=${ALLOWED_ORIGINS}"
+            --timeout 180 \
+            --execution-environment gen2 --cpu-boost \
+            --add-volume "name=models,type=cloud-storage,bucket=${MODEL_BUCKET},readonly=true" \
+            --container jobboard \
+            --image "$IMAGE" --port 8080 \
+            --cpu 1 --memory 512Mi \
+            --depends-on ollama \
+            --set-env-vars "^@^HOST=0.0.0.0@DATA_DIR=/tmp/data@ALLOWED_HOSTS=${SERVICE_HOST}@ALLOWED_ORIGINS=${ALLOWED_ORIGINS}@REVIEW_MODE=llm@OLLAMA_MODEL=${OLLAMA_MODEL}" \
+            --container ollama \
+            --image "$OLLAMA_IMAGE" \
+            --cpu 4 --memory 6Gi \
+            --add-volume-mount volume=models,mount-path=/models \
+            --set-env-vars "^@^OLLAMA_HOST=127.0.0.1:11434@OLLAMA_MODELS=/models/ollama@OLLAMA_NOPRUNE=1@OLLAMA_NUM_PARALLEL=1" \
+            --startup-probe "tcpSocket.port=11434,initialDelaySeconds=0,periodSeconds=5,timeoutSeconds=3,failureThreshold=24"
 
       - name: Verify the service is private
         run: |
@@ -99,3 +117,9 @@ jobs:
           code=$(curl -sS -o /dev/null -w '%{http_code}' "$url/api/status")
           echo "Unauthenticated GET $url/api/status -> $code"
           [ "$code" = "403" ] || { echo "Expected 403: the service must not be public"; exit 1; }
+
+      - name: Verify the sidecar is deployed
+        run: |
+          n=$(gcloud run services describe "$SERVICE" --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --format json | jq '.spec.template.spec.containers | length')
+          echo "Containers in the revision: $n"
+          [ "$n" = "2" ] || { echo "Expected the service and the Ollama sidecar"; exit 1; }

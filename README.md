@@ -95,6 +95,8 @@ See [CLAUDE.md](./CLAUDE.md) for the rules.
 
 Pushes to `main` run `.github/workflows/deploy.yml`: build and test, then (only if all pass) build the Docker image (`scripts/docker-build.sh`) and deploy it to a private Cloud Run service. One-time setup: `scripts/gcp-bootstrap.sh`; run it again after the first deploy. Set `ALLOWED_HOSTS` to the service's run.app host (the workflow does).
 
+Resume review uses a model on Cloud Run too: the deploy runs an `ollama/ollama` sidecar container beside the service (same instance, loopback only) with `REVIEW_MODE=llm`, falling back to the rules if the model is slow or down. The model's weights (`GCP_OLLAMA_MODEL`, default `qwen3:4b`) live in a private Cloud Storage bucket (`GCP_MODEL_BUCKET`) mounted read-only. `scripts/gcp-bootstrap.sh` creates the bucket and the variables plus a $1 budget alert; then run `scripts/gcp-model-sync.sh` once to upload the model (and again to change it). On CPU a review takes about 2 minutes, and the free tier covers roughly 240 reviews a month (about $0.02 each after that).
+
 The workflow also sets `ALLOWED_ORIGINS` (the defaults plus `http://localhost:3100` and `http://127.0.0.1:3100`, the origin of the authenticated tunnel the deployed web app is reached through), so its POST requests pass the CSRF check.
 
 ## Tests

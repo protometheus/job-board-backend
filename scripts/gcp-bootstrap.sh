@@ -9,10 +9,12 @@
 #   BILLING_ACCOUNT  required only when several open billing accounts exist
 #   REGION           default us-central1
 #   REPO             GitHub repo, default protometheus/job-board-backend
+#   OLLAMA_MODEL     model the review sidecar serves (default: GCP_OLLAMA_MODEL repo variable, else qwen3:4b)
 # Run it again after the first deploy: it then grants the invoker role on the service.
 #
 # Creates no keys. GitHub Actions authenticates through Workload Identity Federation,
 # limited to pushes to main of $REPO. The Cloud Run service itself stays private.
+# Afterwards run scripts/gcp-model-sync.sh once to put the model weights in the bucket.
 set -euo pipefail
 
 REPO="${REPO:-protometheus/job-board-backend}"
@@ -21,6 +23,7 @@ SERVICE=job-board-backend
 POOL=github
 PROVIDER=github-actions
 AR_REPO=job-board
+DEFAULT_MODEL=qwen3:4b
 
 PROJECT_ID="${PROJECT_ID:-$(gh variable get GCP_PROJECT_ID --repo "$REPO" 2>/dev/null || true)}"
 PROJECT_ID="${PROJECT_ID:-job-board-$(openssl rand -hex 3)}"
@@ -43,7 +46,8 @@ fi
 
 gcloud config set project "$PROJECT_ID" >/dev/null
 gcloud services enable run.googleapis.com artifactregistry.googleapis.com iam.googleapis.com \
-  iamcredentials.googleapis.com sts.googleapis.com cloudresourcemanager.googleapis.com
+  iamcredentials.googleapis.com sts.googleapis.com cloudresourcemanager.googleapis.com \
+  storage.googleapis.com billingbudgets.googleapis.com
 
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format 'value(projectNumber)')"
 
@@ -57,7 +61,7 @@ ensure_sa() { # name display
     gcloud iam service-accounts create "$1" --display-name "$2"
 }
 ensure_sa job-board-deploy "Job board CI deployer"
-ensure_sa job-board-runtime "Job board Cloud Run runtime (no roles)"
+ensure_sa job-board-runtime "Job board Cloud Run runtime (reads the model bucket only)"
 ensure_sa job-board-invoker "Job board private-service caller"
 DEPLOY_SA="job-board-deploy@$PROJECT_ID.iam.gserviceaccount.com"
 RUNTIME_SA="job-board-runtime@$PROJECT_ID.iam.gserviceaccount.com"
@@ -70,6 +74,26 @@ quiet gcloud artifacts repositories add-iam-policy-binding "$AR_REPO" --location
   --member "serviceAccount:$DEPLOY_SA" --role roles/artifactregistry.writer
 quiet gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_SA" \
   --member "serviceAccount:$DEPLOY_SA" --role roles/iam.serviceAccountUser
+
+# The review model's weights live in a private bucket the sidecar mounts read-only.
+# Standard storage in us-central1, us-east1 or us-west1 stays inside the 5 GB free tier.
+MODEL_BUCKET="$PROJECT_ID-models"
+if ! gcloud storage buckets describe "gs://$MODEL_BUCKET" >/dev/null 2>&1; then
+  gcloud storage buckets create "gs://$MODEL_BUCKET" --location "$REGION" \
+    --default-storage-class standard --uniform-bucket-level-access --public-access-prevention
+fi
+quiet gcloud storage buckets add-iam-policy-binding "gs://$MODEL_BUCKET" \
+  --member "serviceAccount:$RUNTIME_SA" --role roles/storage.objectViewer
+
+# A $1 budget alert on the project: free, and warns before the free tier is exceeded.
+BILLING_ID="$(gcloud billing projects describe "$PROJECT_ID" --format 'value(billingAccountName)')"
+BILLING_ID="${BILLING_ID#billingAccounts/}"
+if [ -z "$(gcloud billing budgets list --billing-account "$BILLING_ID" \
+  --filter 'displayName=job-board-free-tier' --format 'value(name)' 2>/dev/null)" ]; then
+  gcloud billing budgets create --billing-account "$BILLING_ID" --display-name job-board-free-tier \
+    --budget-amount 1USD --filter-projects "projects/$PROJECT_ID" --threshold-rule percent=1.0 >/dev/null ||
+    echo "Could not create the budget alert (needs billing admin); create a \$1 budget by hand."
+fi
 
 # Workload Identity Federation: only pushes to main of $REPO may act as the deploy account.
 gcloud iam workload-identity-pools describe "$POOL" --location global >/dev/null 2>&1 ||
@@ -104,6 +128,8 @@ set_var GCP_WIF_PROVIDER "$POOL_NAME/providers/$PROVIDER"
 set_var GCP_DEPLOY_SA "$DEPLOY_SA"
 set_var GCP_RUNTIME_SA "$RUNTIME_SA"
 set_var GCP_INVOKER_SA "$INVOKER_SA"
+set_var GCP_MODEL_BUCKET "$MODEL_BUCKET"
+set_var GCP_OLLAMA_MODEL "${OLLAMA_MODEL:-$(gh variable get GCP_OLLAMA_MODEL --repo "$REPO" 2>/dev/null || echo "$DEFAULT_MODEL")}"
 set_var GCP_SERVICE_HOST "$SERVICE-$PROJECT_NUMBER.$REGION.run.app"
 
 echo "Done. Service URL will be https://$SERVICE-$PROJECT_NUMBER.$REGION.run.app"
