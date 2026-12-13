@@ -29,7 +29,7 @@ USER_ACCOUNT="$(gcloud config get-value account 2>/dev/null)"
 echo "Project: $PROJECT_ID  Region: $REGION  User: $USER_ACCOUNT"
 
 if ! gcloud projects describe "$PROJECT_ID" >/dev/null 2>&1; then
-  gcloud projects create "$PROJECT_ID" --name "Job Board Backend"
+  gcloud projects create "$PROJECT_ID" --name "job-board"
 fi
 
 if [ -z "$(gcloud billing projects describe "$PROJECT_ID" --format 'value(billingAccountName)')" ]; then
