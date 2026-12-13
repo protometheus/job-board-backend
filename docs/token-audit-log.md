@@ -45,3 +45,8 @@ Evidence and history behind the **Token efficiency** rules in `CLAUDE.md`. The `
 - A `git checkout -b ... | tail` swallowed a failure, so a commit landed on local main and had to be moved (rule 11).
 - A BSD `sed` invocation failed and was redone with python3 (rule 8).
 - Rules 5 and 9, and 7 and 8, were merged to stay at 12 rules.
+
+## 2026-12-13: Cloud Run Ollama sidecar (backend #50)
+
+- Session window: 47 turns, average context about 61k (peak 76k), about 2.6M cache-read tokens, 65k output, no compaction, no repeated file reads, largest tool result about 1.6k tokens, no test runs (rules 1, 4, 5 followed).
+- Shipping went to a background `pr-shipper` (rule 12). No rule change: nothing wasteful found.
