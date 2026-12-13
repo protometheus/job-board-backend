@@ -76,7 +76,7 @@ jobs:
         run: echo "ref=$(scripts/docker-build.sh --push | tail -1)" >> "$GITHUB_OUTPUT"
 
       # --no-allow-unauthenticated keeps the service private: callers need roles/run.invoker.
-      # Two containers share the instance's loopback: the service (ingress) and an Ollama sidecar
+      # With a model configured, two containers share the instance's loopback: the service (ingress) and an Ollama sidecar
       # that serves the resume-review model from a read-only Cloud Storage mount, on CPU.
       # The service's default OLLAMA_URL (127.0.0.1:11434) reaches the sidecar.
       - name: Deploy to Cloud Run
@@ -91,25 +91,33 @@ jobs:
           # The local web app, and the deployed web app reached through `npm run gcp:open` (port 3100).
           ALLOWED_ORIGINS: http://127.0.0.1:3000,http://localhost:3000,http://127.0.0.1:3100,http://localhost:3100,chrome-extension://hplmfekkgbifcdnghiplkfjbafalnegb
         run: |
-          gcloud run deploy "$SERVICE" \
-            --project "$GCP_PROJECT_ID" --region "$GCP_REGION" \
-            --service-account "$RUNTIME_SA" \
-            --no-allow-unauthenticated \
-            --max-instances 1 --min-instances 0 \
-            --timeout 180 \
-            --execution-environment gen2 --cpu-boost \
-            --add-volume "name=models,type=cloud-storage,bucket=${MODEL_BUCKET},readonly=true" \
-            --container jobboard \
-            --image "$IMAGE" --port 8080 \
-            --cpu 1 --memory 512Mi \
-            --depends-on ollama \
-            --set-env-vars "^@^HOST=0.0.0.0@DATA_DIR=/tmp/data@ALLOWED_HOSTS=${SERVICE_HOST}@ALLOWED_ORIGINS=${ALLOWED_ORIGINS}@REVIEW_MODE=llm@OLLAMA_MODEL=${OLLAMA_MODEL}" \
-            --container ollama \
-            --image "$OLLAMA_IMAGE" \
-            --cpu 4 --memory 6Gi \
-            --add-volume-mount volume=models,mount-path=/models \
-            --set-env-vars "^@^OLLAMA_HOST=127.0.0.1:11434@OLLAMA_MODELS=/models/ollama@OLLAMA_NOPRUNE=1@OLLAMA_NUM_PARALLEL=1" \
-            --startup-probe "tcpSocket.port=11434,initialDelaySeconds=0,periodSeconds=5,timeoutSeconds=3,failureThreshold=24"
+          env_vars="HOST=0.0.0.0@DATA_DIR=/tmp/data@ALLOWED_HOSTS=${SERVICE_HOST}@ALLOWED_ORIGINS=${ALLOWED_ORIGINS}"
+          common=(--project "$GCP_PROJECT_ID" --region "$GCP_REGION"
+            --service-account "$RUNTIME_SA" --no-allow-unauthenticated
+            --max-instances 1 --min-instances 0 --timeout 180)
+          if [ -z "$MODEL_BUCKET" ] || [ -z "$OLLAMA_MODEL" ]; then
+            # No model configured (GCP_MODEL_BUCKET / GCP_OLLAMA_MODEL unset): deploy the service alone.
+            # The reviewer then uses its rules (REVIEW_MODE is left unset).
+            echo "GCP_MODEL_BUCKET or GCP_OLLAMA_MODEL is not set: deploying without the Ollama sidecar"
+            gcloud run deploy "$SERVICE" "${common[@]}" \
+              --image "$IMAGE" --memory 512Mi \
+              --set-env-vars "^@^${env_vars}"
+          else
+            gcloud run deploy "$SERVICE" "${common[@]}" \
+              --execution-environment gen2 --cpu-boost \
+              --add-volume "name=models,type=cloud-storage,bucket=${MODEL_BUCKET},readonly=true" \
+              --container jobboard \
+              --image "$IMAGE" --port 8080 \
+              --cpu 1 --memory 512Mi \
+              --depends-on ollama \
+              --set-env-vars "^@^${env_vars}@REVIEW_MODE=llm@OLLAMA_MODEL=${OLLAMA_MODEL}" \
+              --container ollama \
+              --image "$OLLAMA_IMAGE" \
+              --cpu 4 --memory 6Gi \
+              --add-volume-mount volume=models,mount-path=/models \
+              --set-env-vars "^@^OLLAMA_HOST=127.0.0.1:11434@OLLAMA_MODELS=/models/ollama@OLLAMA_NOPRUNE=1@OLLAMA_NUM_PARALLEL=1" \
+              --startup-probe "tcpSocket.port=11434,initialDelaySeconds=0,periodSeconds=5,timeoutSeconds=3,failureThreshold=24"
+          fi
 
       - name: Verify the service is private
         run: |
@@ -119,6 +127,7 @@ jobs:
           [ "$code" = "403" ] || { echo "Expected 403: the service must not be public"; exit 1; }
 
       - name: Verify the sidecar is deployed
+        if: vars.GCP_MODEL_BUCKET != '' && vars.GCP_OLLAMA_MODEL != ''
         run: |
           n=$(gcloud run services describe "$SERVICE" --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --format json | jq '.spec.template.spec.containers | length')
           echo "Containers in the revision: $n"
