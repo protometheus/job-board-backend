@@ -53,3 +53,8 @@ Evidence and history behind the **Token efficiency** rules in `CLAUDE.md`. The `
 - Coordinator for all four PRs: 29 turns, 1.34M cache-read tokens, peak context 64k, no compaction, no file read twice, largest tool result about 1.5k tokens.
 - What produced it: one lean subagent per PR in its own worktree, no CLAUDE.md reads (rules 4, 12), the full suite run once at the end (rule 6), and shipping handed to `pr-shipper`.
 - No new rule: the existing rules 2, 4, 6 and 12 are working. Compare future audits against this baseline.
+
+## 2026-12-13: Cloud Run Ollama sidecar (backend #50)
+
+- Session window: 47 turns, average context about 61k (peak 76k), about 2.6M cache-read tokens, 65k output, no compaction, no repeated file reads, largest tool result about 1.6k tokens, no test runs (rules 1, 4, 5 followed).
+- Shipping went to a background `pr-shipper` (rule 12). No rule change: nothing wasteful found.
