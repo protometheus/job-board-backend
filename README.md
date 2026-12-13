@@ -23,6 +23,12 @@ The **Job Boards API** for the [`job-board-frontend`](https://github.com/protome
   The first search reads one batch per board; asking for a page past the loaded jobs reads the next batch from boards that have more.
 - **Caching:** SQLite caches each board batch per its TTL and each search's loaded state for 15 minutes. The cache is cleared on startup and by `POST /api/cache/clear`.
 
+## Screenshot
+
+The status page at `/status`:
+
+![Status page](docs/screenshots/status.png)
+
 ## Requirements
 
 - Go, at the version in `go.mod` (`brew install go`)
