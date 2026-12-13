@@ -102,8 +102,17 @@ internal/config         environment → validated Config
     - Store only the interpretation (`resume` table, one row), including the ATS report's findings and the role wording (`domain/wording.go`: role families named and short job-title phrases, so `PUT /api/resume/target` can rescore without the text); never the file, its text or contact values, and never log resume content. The parsed text and contact values (`domain.ATSView`) go out once, in the `PUT /api/resume` response.
     - The saved resume is deleted on every start, like the cache (`cmd/jobboard/main.go`); `POST /api/cache/clear` leaves it alone.
     - Extraction (`adapter/resumetext`) caps unpacked sizes: `.docx` with the standard library; `.pdf` through `ledongthuc/pdf`, at most 30 pages, each page's decoded content measured through a capped reader first, panics recovered.
-    - Resume data never leaves the machine: no outbound requests with it.
+    - Resume data is never sent to a job board or any third party. It stays on this machine, or on the private Cloud Run deployment (see **Deployment**), where `REVIEW_MODE=llm` is not used, so review runs by the rules. No outbound requests carry it.
     - `POST /api/resume/review` is stateless: it stores nothing and never logs the text. By default it makes no outbound calls. With `REVIEW_MODE=llm` it sends the text to a local Ollama (`adapter/ollama`) at a loopback `OLLAMA_URL` only: `config` rejects any other host, redirects are off, and the model's reply is untrusted (offsets are computed by `domain.LocateDrafts`, never taken from the model). If the model fails, `usecase.FallbackReviewer` uses the rules.
+
+## Deployment
+
+The service runs on **Cloud Run** (private: `--no-allow-unauthenticated`, so callers need `roles/run.invoker`), built from the `Dockerfile` by `scripts/docker-build.sh`.
+
+- `.github/workflows/deploy.yml` runs on every push to `main`: **build-test** (build, gofmt, vet, `go test -race`) must pass before **deploy** builds and pushes the image to Artifact Registry and deploys it. It then checks that an unauthenticated request gets 403. A failing test stops the pipeline.
+- `scripts/gcp-bootstrap.sh` sets up the project, Artifact Registry, service accounts and Workload Identity Federation, and stores the IDs as repo variables (`GCP_*`). Run it again after the first deploy to grant `run.invoker`.
+- Runs as `--max-instances 1` with an ephemeral SQLite in `/tmp/data`: the cache, posting history and saved resume reset when the instance is recycled.
+- The frontend proxy mints ID tokens by impersonating the invoker service account; there are no key files.
 
 ## Testing defaults
 
@@ -160,9 +169,9 @@ When a finished change here alters the API contract with `job-board-frontend`, s
 ## Security rules
 
 1. **Local-only.**
-   - The service binds to `127.0.0.1` by default. Don't change the default to `0.0.0.0`.
+   - The service binds to `127.0.0.1` by default. Don't change the default to `0.0.0.0`. The Cloud Run deployment sets `HOST=0.0.0.0` itself and is private (IAM `run.invoker` required); never make it public (no `allUsers`).
    - `httpapi.localOnly` guards every route:
-     - **Host check:** the `Host` header must be `127.0.0.1:<port>` or `localhost:<port>`. This blocks DNS rebinding.
+     - **Host check:** the `Host` header must be `127.0.0.1:<port>` or `localhost:<port>`, plus any `ALLOWED_HOSTS` (the deployment's own run.app host). This blocks DNS rebinding.
      - **Origin check:** every non-GET request needs an `Origin` from `ALLOWED_ORIGINS` (the web app, whose proxy forwards it, and the Chrome extension's fixed `chrome-extension://<id>`, which calls from its service worker with host permissions, so no CORS headers). This blocks CSRF.
    - State-changing endpoints accept only `application/json`.
    - Never add CORS headers, and never let a GET request change state.
@@ -195,7 +204,7 @@ When a finished change here alters the API contract with `job-board-frontend`, s
 9. **Server hardening.**
    - Keep the `http.Server` read, write and idle timeouts, and graceful shutdown on SIGINT/SIGTERM.
    - Don't use `http.ListenAndServe` without timeouts.
-10. **CI least privilege.** The workflow defaults to `contents: read`, and only the comment job gets `pull-requests: write` (fork PRs are skipped). Never add secrets, and never use `pull_request_target`. **The one exception** is `claude-review.yml`: it reads the `CLAUDE_CODE_OAUTH_TOKEN` secret, gets `pull-requests: write`, runs on `pull_request` only (never `pull_request_target`), skips fork PRs, limits Claude to read-only tools plus `gh` commenting, and pins `anthropics/claude-code-action` by commit.
+10. **CI least privilege.** The workflow defaults to `contents: read`, and only the comment job gets `pull-requests: write` (fork PRs are skipped). Never add secrets, and never use `pull_request_target`. **The one exception** is `claude-review.yml`: it reads the `CLAUDE_CODE_OAUTH_TOKEN` secret, gets `pull-requests: write`, runs on `pull_request` only (never `pull_request_target`), skips fork PRs, limits Claude to read-only tools plus `gh` commenting, and pins `anthropics/claude-code-action` by commit. **The other exception** is `deploy.yml`: its `deploy` job alone gets `id-token: write` (Workload Identity Federation, limited to pushes to `main` of this repo; no stored keys or secrets) and runs only after `build-test` passes. It pins Google's actions by commit.
 
 ## Token efficiency
 

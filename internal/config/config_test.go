@@ -18,6 +18,20 @@ func TestDefaultsAreLocalOnly(t *testing.T) {
 	}
 }
 
+func TestAllowedHostsAppendsExtraHosts(t *testing.T) {
+	c := Load(env(map[string]string{"ALLOWED_HOSTS": " svc-1.us-central1.run.app , ,other.example "}))
+	want := []string{"127.0.0.1:8080", "localhost:8080", "svc-1.us-central1.run.app", "other.example"}
+	got := c.AllowedHosts()
+	if len(got) != len(want) {
+		t.Fatalf("hosts = %v", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("hosts[%d] = %q, want %q", i, got[i], want[i])
+		}
+	}
+}
+
 func TestValuesAreClamped(t *testing.T) {
 	c := Load(env(map[string]string{"PORT": "99999", "BOARDS_PAGE_SIZE": "1", "ALLOWED_ORIGINS": " http://a , ,http://b "}))
 	if c.Port != 65535 || c.PageSize != 5 {

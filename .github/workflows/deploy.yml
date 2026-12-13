@@ -1,0 +1,99 @@
+name: Deploy
+
+# Build and test on every push to main; deploy to Cloud Run only if they pass.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # go.mod is the single source of truth for the Go version.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build
+        run: go build ./...
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "Run gofmt -w on:"; echo "$unformatted"; exit 1; fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: Tests
+        run: go test -race ./...
+
+  deploy:
+    name: Build image and deploy
+    needs: build-test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    # The one job with id-token: it exchanges the run's OIDC token for GCP access (no stored keys).
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+      SERVICE: job-board-backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+
+      - name: Build and push the image
+        id: image
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: echo "ref=$(scripts/docker-build.sh --push | tail -1)" >> "$GITHUB_OUTPUT"
+
+      # --no-allow-unauthenticated keeps the service private: callers need roles/run.invoker.
+      - name: Deploy to Cloud Run
+        env:
+          IMAGE: ${{ steps.image.outputs.ref }}
+          RUNTIME_SA: ${{ vars.GCP_RUNTIME_SA }}
+          SERVICE_HOST: ${{ vars.GCP_SERVICE_HOST }}
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --project "$GCP_PROJECT_ID" --region "$GCP_REGION" \
+            --image "$IMAGE" \
+            --service-account "$RUNTIME_SA" \
+            --no-allow-unauthenticated \
+            --max-instances 1 --min-instances 0 \
+            --memory 512Mi --timeout 180 \
+            --set-env-vars "HOST=0.0.0.0,DATA_DIR=/tmp/data,ALLOWED_HOSTS=${SERVICE_HOST}"
+
+      - name: Verify the service is private
+        run: |
+          url=$(gcloud run services describe "$SERVICE" --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --format 'value(status.url)')
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "$url/api/status")
+          echo "Unauthenticated GET $url/api/status -> $code"
+          [ "$code" = "403" ] || { echo "Expected 403: the service must not be public"; exit 1; }

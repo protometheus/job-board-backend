@@ -16,6 +16,7 @@ type Config struct {
 	Host           string   // bind address; 127.0.0.1 by default (local-only)
 	Port           int      // default 8080
 	DataDir        string   // holds cache.db; default ./data
+	ExtraHosts     []string // ALLOWED_HOSTS: Host values besides loopback (the private Cloud Run host)
 	AllowedOrigins []string // the web app's origins allowed to make POST requests
 	PageSize       int      // jobs per page (5–100)
 	ReviewWithLLM  bool     // REVIEW_MODE=llm: resume review by a local model, rules as the fallback
@@ -36,7 +37,8 @@ func (c Config) Addr() string { return fmt.Sprintf("%s:%d", c.Host, c.Port) }
 
 // AllowedHosts are the Host header values the service answers to.
 func (c Config) AllowedHosts() []string {
-	return []string{fmt.Sprintf("127.0.0.1:%d", c.Port), fmt.Sprintf("localhost:%d", c.Port)}
+	hosts := []string{fmt.Sprintf("127.0.0.1:%d", c.Port), fmt.Sprintf("localhost:%d", c.Port)}
+	return append(hosts, c.ExtraHosts...)
 }
 
 // IsLocalOnly reports whether the service is bound to the loopback interface.
@@ -51,6 +53,7 @@ func Load(getenv func(string) string) Config {
 		Host:           orDefault(getenv("HOST"), "127.0.0.1"),
 		Port:           clampInt(getenv("PORT"), 8080, 1, 65535),
 		DataDir:        orDefault(getenv("DATA_DIR"), "data"),
+		ExtraHosts:     splitList(getenv("ALLOWED_HOSTS")),
 		AllowedOrigins: splitList(orDefault(getenv("ALLOWED_ORIGINS"), "http://127.0.0.1:3000,http://localhost:3000,chrome-extension://hplmfekkgbifcdnghiplkfjbafalnegb")),
 		PageSize:       clampInt(getenv("BOARDS_PAGE_SIZE"), 25, 5, 100),
 		ReviewWithLLM:  strings.EqualFold(strings.TrimSpace(getenv("REVIEW_MODE")), "llm"),

@@ -85,6 +85,10 @@ internal/config       environment → Config
 
 See [CLAUDE.md](./CLAUDE.md) for the rules.
 
+## Deploy (Cloud Run, private)
+
+Pushes to `main` run `.github/workflows/deploy.yml`: build and test, then (only if all pass) build the Docker image (`scripts/docker-build.sh`) and deploy it to a private Cloud Run service. One-time setup: `scripts/gcp-bootstrap.sh`; run it again after the first deploy. Set `ALLOWED_HOSTS` to the service's run.app host (the workflow does).
+
 ## Tests
 
 ```bash
