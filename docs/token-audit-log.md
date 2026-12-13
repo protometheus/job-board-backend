@@ -45,3 +45,11 @@ Evidence and history behind the **Token efficiency** rules in `CLAUDE.md`. The `
 - A `git checkout -b ... | tail` swallowed a failure, so a commit landed on local main and had to be moved (rule 11).
 - A BSD `sed` invocation failed and was redone with python3 (rule 8).
 - Rules 5 and 9, and 7 and 8, were merged to stay at 12 rules.
+
+## Site-polish series audit (2026-12-13): new baseline
+
+- Four parallel isolated subagents (one per PR) plus one `pr-shipper` each: frontend #67-#70, merged in one session. Measured in two of the subagents and the coordinator.
+- **Current baseline for a PR (rule 12): about 11 turns and 380-400k cache-read tokens per implementing subagent at about 40k average context.** This replaces the earlier 55 turns and 3.5M per PR.
+- Coordinator for all four PRs: 29 turns, 1.34M cache-read tokens, peak context 64k, no compaction, no file read twice, largest tool result about 1.5k tokens.
+- What produced it: one lean subagent per PR in its own worktree, no CLAUDE.md reads (rules 4, 12), the full suite run once at the end (rule 6), and shipping handed to `pr-shipper`.
+- No new rule: the existing rules 2, 4, 6 and 12 are working. Compare future audits against this baseline.
