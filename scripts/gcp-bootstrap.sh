@@ -23,7 +23,7 @@ PROVIDER=github-actions
 AR_REPO=job-board
 
 PROJECT_ID="${PROJECT_ID:-$(gh variable get GCP_PROJECT_ID --repo "$REPO" 2>/dev/null || true)}"
-PROJECT_ID="${PROJECT_ID:-job-board-$(LC_ALL=C tr -dc 'a-z0-9' </dev/urandom | head -c 6)}"
+PROJECT_ID="${PROJECT_ID:-job-board-$(openssl rand -hex 3)}"
 USER_ACCOUNT="$(gcloud config get-value account 2>/dev/null)"
 
 echo "Project: $PROJECT_ID  Region: $REGION  User: $USER_ACCOUNT"
