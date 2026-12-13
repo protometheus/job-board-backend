@@ -1,0 +1,7 @@
+{"jobs": [
+ {"id": 5001, "url": "https://jobicy.com/jobs/5001-ai-engineer", "jobTitle": "AI Engineer", "companyName": "Arize", "jobGeo": "USA",
+  "pubDate": "2026-11-30T17:16:48+00:00", "annualSalaryMin": "120000", "annualSalaryMax": "160000", "salaryCurrency": "USD", "salaryPeriod": "year",
+  "jobIndustry": ["Software", "AI"], "jobDescription": "<p>Ship <em>models</em>.</p><p>Python and PyTorch.</p>", "jobExcerpt": "Ship models."},
+ {"id": 5002, "url": "https://jobicy.com/jobs/5002-support", "jobTitle": "Support Specialist", "companyName": "Soylent", "jobGeo": "Anywhere",
+  "pubDate": "2026-11-27T09:00:00+00:00", "jobIndustry": ["Support"], "jobDescription": "<p>Help customers.</p>"}
+]}

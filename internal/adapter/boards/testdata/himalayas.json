@@ -1,0 +1,9 @@
+{"jobs": [
+ {"guid": "https://himalayas.app/companies/initech/jobs/data-engineer", "title": "Data Engineer", "applicationLink": "https://himalayas.app/apply/1",
+  "companyName": "Initech", "locationRestrictions": ["Canada", "United States"], "pubDate": 1795109232, "minSalary": 75, "maxSalary": 95,
+  "salaryPeriod": "hourly", "currency": "USD", "categories": ["Data-Engineer", "Python"],
+  "description": "<h3>About</h3><p>We&rsquo;re hiring.</p><ul><li>Python</li><li>SQL</li></ul>", "excerpt": "Work on pipelines."},
+ {"guid": "https://himalayas.app/companies/umbrella/jobs/sre", "title": "Site Reliability Engineer", "companyName": "Umbrella",
+  "locationRestrictions": [], "pubDate": "2026-11-29T08:00:00Z", "minSalary": 140000, "maxSalary": 170000, "salaryPeriod": "year",
+  "currency": "USD", "categories": ["DevOps"], "description": "<p>Keep services up.</p>"}
+]}

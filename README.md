@@ -99,10 +99,53 @@ Resume review uses a model on Cloud Run too: the deploy runs an `ollama/ollama` 
 
 The workflow also sets `ALLOWED_ORIGINS` (the defaults plus `http://localhost:3100` and `http://127.0.0.1:3100`, the origin of the authenticated tunnel the deployed web app is reached through), so its POST requests pass the CSRF check.
 
-## Tests
+## Testing
 
 ```bash
-gofmt -l . && go vet ./... && go test -race ./...
+gofmt -l . && go vet ./... && go test -race ./...     # everything hermetic: unit, goldens, corpus
+LIVE_BASE_URL=http://127.0.0.1:8080 go test -tags integration -count=1 ./test/integration/...   # a running service
+scripts/live-test.sh                                    # the deployed Cloud Run service
 ```
 
-The tests are hermetic: no network calls, in-memory fakes and `:memory:` SQLite. CI runs the same checks on every PR (including drafts) and on merges to `main`, and posts a summary comment on the PR. `.github/workflows/claude-review.yml` also reviews every new PR with Claude (needs the `CLAUDE_CODE_OAUTH_TOKEN` repo secret).
+CI runs the first line on every PR (including drafts) and on merges to `main`, and posts a summary comment on the PR. `.github/workflows/claude-review.yml` also reviews every new PR with Claude (needs the `CLAUDE_CODE_OAUTH_TOKEN` repo secret).
+
+### Test layers
+
+| Layer | What it checks | Where | Runs in `go test ./...` |
+| --- | --- | --- | --- |
+| Unit | One package's rules and edge cases, with in-memory fakes and `:memory:` SQLite | `*_test.go` beside the code; `internal/architecture_test.go` enforces the dependency rule | yes |
+| HTTP contract goldens | The JSON of every route and the key 400/403/404/415/422 errors, through the real handler, use cases and SQLite, with fixture boards and a fixed clock | `internal/adapter/httpapi/golden_test.go`, `golden_fixtures_test.go`; files in `internal/adapter/httpapi/testdata/golden/http_*.json` | yes |
+| Policy corpus | US-only, remote, tech role, description, relevance order, location match and repost clusters from a table of made-up postings | `internal/domain/regression_test.go`; data in `internal/domain/testdata/regression_jobs.json` | yes |
+| Resume corpus | How made-up resumes are interpreted, their ATS report, review suggestions and score, target fit and match score against the corpus jobs | same test; golden `internal/domain/testdata/golden/resume_corpus.json` | yes |
+| Board mapping goldens | Each board's recorded response (made-up jobs in the board's real shape) mapped to `domain.Job` | `internal/adapter/boards/mapping_golden_test.go`; inputs in `internal/adapter/boards/testdata/`, goldens in `testdata/golden/mapping_*.json` | yes |
+| Integration | The public contract of a running service over plain `net/http`: health, status page, boards, a real search, titles, Origin and content-type rejections, the full resume flow with a generated `.docx`, resume review, cache clear | `test/integration/` (build tag `integration`) | no: skipped unless `LIVE_BASE_URL` is set, and excluded without the tag |
+
+Goldens and the corpus are hermetic: made-up data only, no network, no wall clock. A difference fails the test and prints both versions. Regenerate after an intended change, then review the diff like code:
+
+```bash
+go test ./internal/adapter/httpapi ./internal/domain ./internal/adapter/boards -run 'Golden|Corpus' -update
+```
+
+The shared helper is `internal/golden` (`-update` is its only flag). The corpus expectations in `regression_jobs.json` (`usOnly`, `remote`, `tech`, `relevance`, `locations`, `reposts`) are written by hand and are never regenerated.
+
+### Integration and the post-deploy suite
+
+`test/integration` reads `LIVE_BASE_URL` (required; otherwise every test skips) and `LIVE_ID_TOKEN` (optional bearer token for Cloud Run IAM). It imports nothing from the service. Against a local service, start `go run ./cmd/jobboard` and set `LIVE_BASE_URL=http://127.0.0.1:8080`; the suite sends the Chrome extension's origin, which the default `ALLOWED_ORIGINS` allows. The suite changes state: it uploads and deletes a made-up resume and clears the search cache. The search test needs outbound network access from the service and passes if at least one board answers.
+
+`scripts/live-test.sh` resolves the Cloud Run URL, mints an identity token for the invoker account (`GCP_INVOKER_SA`, default `job-board-invoker@PROJECT.iam.gserviceaccount.com`) and runs the suite. The deploy workflow runs it after the deploy when the repo variable `GCP_LIVE_TESTS` is `1`; the deploy account needs `roles/iam.serviceAccountTokenCreator` on the invoker account. Run `scripts/gcp-bootstrap.sh` once after pulling this change: it grants that role and sets `GCP_LIVE_TESTS=1`. Set the variable to anything else to turn the step off.
+
+### Coverage and known gaps
+
+| Area | Unit | Golden or corpus | Integration |
+| --- | --- | --- | --- |
+| `GET /healthz`, `/api/boards`, `/api/status`, `/status`, `/api/titles`, `/api/skills` | yes | golden (`/api/skills` trimmed to its size and first entries) | healthz, status, boards, titles |
+| `GET /api/boards/search` (query, location, sort, paging, maxAge, remote, salary, level, exclude) | yes | golden | one real search |
+| `POST /api/cache/clear` | yes | golden | yes |
+| `PUT /api/resume`, `/target`, `/skills`, `GET`, `DELETE /api/resume` | yes | golden, plus the resume corpus | full flow with a `.docx` |
+| `POST /api/resume/review` | yes | golden (rules reviewer) | yes (model or rules) |
+| Origin, Host and content-type guards | yes | golden error shapes | Origin and content type (Host is fixed by the deployment) |
+| US-only, remote, tech, description, relevance, location, repost policies | yes | corpus | no |
+| Resume interpretation, ATS, review rules, target fit, job match | yes | resume corpus | no |
+| Boards: remoteok, himalayas, jobicy, weworkremotely, hackernews | yes | mapping goldens (first batch only) | via the search |
+
+Known gaps: `.pdf` extraction is covered by `resumetext` unit tests only (the goldens and integration suite upload `.txt` and `.docx`); goldens use the rules reviewer, not the Ollama model (the Ollama adapter has unit tests against a fake server, and the live suite accepts either output); board mapping goldens read one batch per board and never hit the real boards in CI; the search integration test checks shape and policy invariants, not exact jobs.

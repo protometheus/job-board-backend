@@ -1,0 +1,44 @@
+{
+  "jobs": [
+    {
+      "id": "weworkremotely:https://weworkremotely.com/remote-jobs/acme-senior-backend",
+      "source": "weworkremotely",
+      "sourceName": "We Work Remotely",
+      "title": "Senior Backend Engineer",
+      "company": "Acme Inc",
+      "location": "USA Only",
+      "workplaceType": "Remote",
+      "postedAt": "2026-11-30T15:04:05Z",
+      "salary": "",
+      "tags": [
+        "Programming",
+        "Go",
+        "Postgres",
+        "AWS"
+      ],
+      "url": "https://weworkremotely.com/remote-jobs/acme-senior-backend",
+      "applyUrl": "https://weworkremotely.com/remote-jobs/acme-senior-backend",
+      "description": "Build & ship.\n\n• Go",
+      "searchText": "senior backend engineer acme inc programming go postgres aws build & ship.\n\n• go"
+    },
+    {
+      "id": "weworkremotely:https://weworkremotely.com/remote-jobs/globex-cs",
+      "source": "weworkremotely",
+      "sourceName": "We Work Remotely",
+      "title": "Customer Success Lead",
+      "company": "Globex",
+      "location": "Anywhere in the World",
+      "workplaceType": "Remote",
+      "postedAt": "2026-11-29T09:00:00Z",
+      "salary": "",
+      "tags": [
+        "Customer Support"
+      ],
+      "url": "https://weworkremotely.com/remote-jobs/globex-cs",
+      "applyUrl": "https://weworkremotely.com/remote-jobs/globex-cs",
+      "description": "Keep customers happy.",
+      "searchText": "customer success lead globex customer support keep customers happy."
+    }
+  ],
+  "next": "1"
+}

@@ -1,0 +1,1340 @@
+[
+  {
+    "request": "PUT /api/resume (with target)",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "ats": {
+        "checks": [
+          {
+            "detail": "Only 51 words were extracted. Text inside images or graphics is invisible to an ATS.",
+            "id": "readable",
+            "status": "warn",
+            "title": "Text can be read"
+          },
+          {
+            "detail": "Found.",
+            "id": "email",
+            "status": "pass",
+            "title": "Email address"
+          },
+          {
+            "detail": "Found.",
+            "id": "phone",
+            "status": "pass",
+            "title": "Phone number"
+          },
+          {
+            "detail": "No LinkedIn, GitHub or portfolio link found. Write it out as plain text, e.g. linkedin.com/in/yourname.",
+            "id": "links",
+            "status": "warn",
+            "title": "Profile links"
+          },
+          {
+            "detail": "Experience, Education and Skills headings were found.",
+            "id": "sections",
+            "status": "pass",
+            "title": "Standard section headings"
+          },
+          {
+            "detail": "No date ranges (e.g. \"Jan 2021 – Present\") found. An ATS uses them to compute experience.",
+            "id": "dates",
+            "status": "warn",
+            "title": "Employment dates"
+          },
+          {
+            "detail": "51 words is short. Most resumes have 400–1,000.",
+            "id": "length",
+            "status": "warn",
+            "title": "Length"
+          },
+          {
+            "detail": "Only 2 lines include numbers. Quantified results (\"cut latency 40%\") rank and read better.",
+            "id": "quantified",
+            "status": "warn",
+            "title": "Measurable results"
+          },
+          {
+            "detail": "Only 6 recognized skills. ATS ranking leans on exact skill names.",
+            "id": "keywords",
+            "status": "warn",
+            "title": "Skill keywords"
+          },
+          {
+            "detail": "No icons or unreadable symbols.",
+            "id": "symbols",
+            "status": "pass",
+            "title": "Readable characters"
+          }
+        ],
+        "contact": [
+          {
+            "found": true,
+            "label": "Name",
+            "value": "Jane Doe"
+          },
+          {
+            "found": true,
+            "label": "Email",
+            "value": "jane.doe@example.com"
+          },
+          {
+            "found": true,
+            "label": "Phone",
+            "value": "555-010-0100"
+          },
+          {
+            "found": false,
+            "label": "Location",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "LinkedIn",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "GitHub",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "Website",
+            "value": ""
+          }
+        ],
+        "format": "txt",
+        "score": 70,
+        "sections": [
+          {
+            "found": true,
+            "name": "Summary"
+          },
+          {
+            "found": true,
+            "name": "Experience"
+          },
+          {
+            "found": true,
+            "name": "Education"
+          },
+          {
+            "found": true,
+            "name": "Skills"
+          },
+          {
+            "found": false,
+            "name": "Projects"
+          },
+          {
+            "found": false,
+            "name": "Certifications"
+          }
+        ],
+        "stats": {
+          "bullets": 2,
+          "dateRanges": 0,
+          "lines": 13,
+          "pages": 0,
+          "quantified": 2,
+          "words": 51
+        }
+      },
+      "categories": [
+        "Languages",
+        "Frontend",
+        "Backend",
+        "Data & ML",
+        "Databases",
+        "Cloud & DevOps",
+        "Mobile",
+        "Testing",
+        "Practices",
+        "Security",
+        "Design"
+      ],
+      "filename": "jane-doe.txt",
+      "parsedText": "Jane Doe\njane.doe@example.com\n555-010-0100\n\nSummary\nBackend engineer with 6 years of experience building Go services.\n\nExperience\nSenior Backend Engineer, Example Corp\n- Built Go and PostgreSQL services on AWS, cutting latency by 40%.\n- Led a team of 4 engineers.\n\nSkills\nGo, PostgreSQL, AWS, Docker, Kubernetes, Python\n\nEducation\nB.S. Computer Science",
+      "roles": [
+        "Backend"
+      ],
+      "seniority": "Senior",
+      "skills": [
+        {
+          "category": "Languages",
+          "mentions": 3,
+          "name": "Go",
+          "strength": "strong"
+        },
+        {
+          "category": "Cloud & DevOps",
+          "mentions": 2,
+          "name": "AWS",
+          "strength": "strong"
+        },
+        {
+          "category": "Databases",
+          "mentions": 2,
+          "name": "PostgreSQL",
+          "strength": "strong"
+        },
+        {
+          "category": "Cloud & DevOps",
+          "mentions": 1,
+          "name": "Docker",
+          "strength": "normal"
+        },
+        {
+          "category": "Cloud & DevOps",
+          "mentions": 1,
+          "name": "Kubernetes",
+          "strength": "normal"
+        },
+        {
+          "category": "Languages",
+          "mentions": 1,
+          "name": "Python",
+          "strength": "normal"
+        }
+      ],
+      "stale": false,
+      "target": null,
+      "uploadedAt": "2026-12-04T12:00:00.000Z",
+      "yearsExperience": 6
+    }
+  },
+  {
+    "request": "GET /api/resume",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "ats": {
+        "checks": [
+          {
+            "detail": "Only 51 words were extracted. Text inside images or graphics is invisible to an ATS.",
+            "id": "readable",
+            "status": "warn",
+            "title": "Text can be read"
+          },
+          {
+            "detail": "Found.",
+            "id": "email",
+            "status": "pass",
+            "title": "Email address"
+          },
+          {
+            "detail": "Found.",
+            "id": "phone",
+            "status": "pass",
+            "title": "Phone number"
+          },
+          {
+            "detail": "No LinkedIn, GitHub or portfolio link found. Write it out as plain text, e.g. linkedin.com/in/yourname.",
+            "id": "links",
+            "status": "warn",
+            "title": "Profile links"
+          },
+          {
+            "detail": "Experience, Education and Skills headings were found.",
+            "id": "sections",
+            "status": "pass",
+            "title": "Standard section headings"
+          },
+          {
+            "detail": "No date ranges (e.g. \"Jan 2021 – Present\") found. An ATS uses them to compute experience.",
+            "id": "dates",
+            "status": "warn",
+            "title": "Employment dates"
+          },
+          {
+            "detail": "51 words is short. Most resumes have 400–1,000.",
+            "id": "length",
+            "status": "warn",
+            "title": "Length"
+          },
+          {
+            "detail": "Only 2 lines include numbers. Quantified results (\"cut latency 40%\") rank and read better.",
+            "id": "quantified",
+            "status": "warn",
+            "title": "Measurable results"
+          },
+          {
+            "detail": "Only 6 recognized skills. ATS ranking leans on exact skill names.",
+            "id": "keywords",
+            "status": "warn",
+            "title": "Skill keywords"
+          },
+          {
+            "detail": "No icons or unreadable symbols.",
+            "id": "symbols",
+            "status": "pass",
+            "title": "Readable characters"
+          }
+        ],
+        "contact": [
+          {
+            "found": true,
+            "label": "Name",
+            "value": ""
+          },
+          {
+            "found": true,
+            "label": "Email",
+            "value": ""
+          },
+          {
+            "found": true,
+            "label": "Phone",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "Location",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "LinkedIn",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "GitHub",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "Website",
+            "value": ""
+          }
+        ],
+        "format": "txt",
+        "score": 70,
+        "sections": [
+          {
+            "found": true,
+            "name": "Summary"
+          },
+          {
+            "found": true,
+            "name": "Experience"
+          },
+          {
+            "found": true,
+            "name": "Education"
+          },
+          {
+            "found": true,
+            "name": "Skills"
+          },
+          {
+            "found": false,
+            "name": "Projects"
+          },
+          {
+            "found": false,
+            "name": "Certifications"
+          }
+        ],
+        "stats": {
+          "bullets": 2,
+          "dateRanges": 0,
+          "lines": 13,
+          "pages": 0,
+          "quantified": 2,
+          "words": 51
+        }
+      },
+      "categories": [
+        "Languages",
+        "Frontend",
+        "Backend",
+        "Data & ML",
+        "Databases",
+        "Cloud & DevOps",
+        "Mobile",
+        "Testing",
+        "Practices",
+        "Security",
+        "Design"
+      ],
+      "filename": "jane-doe.txt",
+      "parsedText": null,
+      "roles": [
+        "Backend"
+      ],
+      "seniority": "Senior",
+      "skills": [
+        {
+          "category": "Languages",
+          "mentions": 3,
+          "name": "Go",
+          "strength": "strong"
+        },
+        {
+          "category": "Cloud & DevOps",
+          "mentions": 2,
+          "name": "AWS",
+          "strength": "strong"
+        },
+        {
+          "category": "Databases",
+          "mentions": 2,
+          "name": "PostgreSQL",
+          "strength": "strong"
+        },
+        {
+          "category": "Cloud & DevOps",
+          "mentions": 1,
+          "name": "Docker",
+          "strength": "normal"
+        },
+        {
+          "category": "Cloud & DevOps",
+          "mentions": 1,
+          "name": "Kubernetes",
+          "strength": "normal"
+        },
+        {
+          "category": "Languages",
+          "mentions": 1,
+          "name": "Python",
+          "strength": "normal"
+        }
+      ],
+      "stale": false,
+      "target": null,
+      "uploadedAt": "2026-12-04T12:00:00.000Z",
+      "yearsExperience": 6
+    }
+  },
+  {
+    "request": "GET /api/boards/search?sources=remotive,jobicy&sort=match (scored by the saved resume)",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "cached": false,
+      "count": 2,
+      "hasMore": true,
+      "jobs": [
+        {
+          "ageDays": 2,
+          "applyUrl": "https://example.com/remotive/1/apply",
+          "company": "Acme",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- Go, PostgreSQL and AWS experience",
+          "id": "remotive:1",
+          "lastRepostedAt": "2026-12-02T12:00:00.000Z",
+          "location": "USA Only",
+          "match": {
+            "level": "match",
+            "matched": [
+              "Go",
+              "PostgreSQL",
+              "AWS"
+            ],
+            "missing": [],
+            "preferred": [],
+            "related": [],
+            "required": [
+              "Go",
+              "PostgreSQL",
+              "AWS"
+            ],
+            "score": 100,
+            "yearsRequired": 0
+          },
+          "nearMaxAge": false,
+          "postedAt": "2026-12-02T12:00:00.000Z",
+          "repostCount": 1,
+          "salary": "$150K – $190K/yr",
+          "source": "remotive",
+          "sourceName": "Remotive",
+          "tags": [
+            "Go",
+            "Postgres"
+          ],
+          "title": "Senior Go Engineer",
+          "url": "https://example.com/remotive/1",
+          "workplaceType": "Remote"
+        },
+        {
+          "ageDays": 8,
+          "applyUrl": "https://example.com/jobicy/1/apply",
+          "company": "Initech",
+          "description": "About the role. The team builds and runs services used by thousands of customers every day, and values clear writing and steady delivery.\n\nRequirements\n- Python, SQL and machine learning",
+          "id": "jobicy:1",
+          "lastRepostedAt": null,
+          "location": "USA",
+          "match": {
+            "level": "",
+            "matched": [
+              "Python"
+            ],
+            "missing": [
+              "SQL",
+              "Machine learning"
+            ],
+            "preferred": [],
+            "related": [],
+            "required": [
+              "Python",
+              "SQL",
+              "Machine learning"
+            ],
+            "score": 31,
+            "yearsRequired": 0
+          },
+          "nearMaxAge": false,
+          "postedAt": "2026-11-26T12:00:00.000Z",
+          "repostCount": 0,
+          "salary": "",
+          "source": "jobicy",
+          "sourceName": "Jobicy",
+          "tags": [
+            "Python",
+            "SQL"
+          ],
+          "title": "Data Scientist",
+          "url": "https://example.com/jobicy/1",
+          "workplaceType": "Remote"
+        }
+      ],
+      "maxAge": "30",
+      "nearMaxCount": 0,
+      "page": 1,
+      "pageSize": 2,
+      "searchedAt": "2026-12-04T12:00:00.000Z",
+      "sort": "match",
+      "sources": [
+        {
+          "cached": false,
+          "count": 1,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://jobicy.com",
+          "id": "jobicy",
+          "name": "Jobicy"
+        },
+        {
+          "cached": false,
+          "count": 2,
+          "fetchedAt": "2026-12-04T12:00:00.000Z",
+          "homepage": "https://remotive.com",
+          "id": "remotive",
+          "name": "Remotive"
+        }
+      ],
+      "total": 3
+    }
+  },
+  {
+    "request": "PUT /api/resume/target",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "ats": {
+        "checks": [
+          {
+            "detail": "Only 51 words were extracted. Text inside images or graphics is invisible to an ATS.",
+            "id": "readable",
+            "status": "warn",
+            "title": "Text can be read"
+          },
+          {
+            "detail": "Found.",
+            "id": "email",
+            "status": "pass",
+            "title": "Email address"
+          },
+          {
+            "detail": "Found.",
+            "id": "phone",
+            "status": "pass",
+            "title": "Phone number"
+          },
+          {
+            "detail": "No LinkedIn, GitHub or portfolio link found. Write it out as plain text, e.g. linkedin.com/in/yourname.",
+            "id": "links",
+            "status": "warn",
+            "title": "Profile links"
+          },
+          {
+            "detail": "Experience, Education and Skills headings were found.",
+            "id": "sections",
+            "status": "pass",
+            "title": "Standard section headings"
+          },
+          {
+            "detail": "No date ranges (e.g. \"Jan 2021 – Present\") found. An ATS uses them to compute experience.",
+            "id": "dates",
+            "status": "warn",
+            "title": "Employment dates"
+          },
+          {
+            "detail": "51 words is short. Most resumes have 400–1,000.",
+            "id": "length",
+            "status": "warn",
+            "title": "Length"
+          },
+          {
+            "detail": "Only 2 lines include numbers. Quantified results (\"cut latency 40%\") rank and read better.",
+            "id": "quantified",
+            "status": "warn",
+            "title": "Measurable results"
+          },
+          {
+            "detail": "Only 6 recognized skills. ATS ranking leans on exact skill names.",
+            "id": "keywords",
+            "status": "warn",
+            "title": "Skill keywords"
+          },
+          {
+            "detail": "No icons or unreadable symbols.",
+            "id": "symbols",
+            "status": "pass",
+            "title": "Readable characters"
+          }
+        ],
+        "contact": [
+          {
+            "found": true,
+            "label": "Name",
+            "value": ""
+          },
+          {
+            "found": true,
+            "label": "Email",
+            "value": ""
+          },
+          {
+            "found": true,
+            "label": "Phone",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "Location",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "LinkedIn",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "GitHub",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "Website",
+            "value": ""
+          }
+        ],
+        "format": "txt",
+        "score": 70,
+        "sections": [
+          {
+            "found": true,
+            "name": "Summary"
+          },
+          {
+            "found": true,
+            "name": "Experience"
+          },
+          {
+            "found": true,
+            "name": "Education"
+          },
+          {
+            "found": true,
+            "name": "Skills"
+          },
+          {
+            "found": false,
+            "name": "Projects"
+          },
+          {
+            "found": false,
+            "name": "Certifications"
+          }
+        ],
+        "stats": {
+          "bullets": 2,
+          "dateRanges": 0,
+          "lines": 13,
+          "pages": 0,
+          "quantified": 2,
+          "words": 51
+        }
+      },
+      "categories": [
+        "Languages",
+        "Frontend",
+        "Backend",
+        "Data & ML",
+        "Databases",
+        "Cloud & DevOps",
+        "Mobile",
+        "Testing",
+        "Practices",
+        "Security",
+        "Design"
+      ],
+      "filename": "jane-doe.txt",
+      "parsedText": null,
+      "roles": [
+        "Backend"
+      ],
+      "seniority": "Senior",
+      "skills": [
+        {
+          "category": "Languages",
+          "mentions": 3,
+          "name": "Go",
+          "strength": "strong"
+        },
+        {
+          "category": "Cloud & DevOps",
+          "mentions": 2,
+          "name": "AWS",
+          "strength": "strong"
+        },
+        {
+          "category": "Databases",
+          "mentions": 2,
+          "name": "PostgreSQL",
+          "strength": "strong"
+        },
+        {
+          "category": "Cloud & DevOps",
+          "mentions": 1,
+          "name": "Docker",
+          "strength": "normal"
+        },
+        {
+          "category": "Cloud & DevOps",
+          "mentions": 1,
+          "name": "Kubernetes",
+          "strength": "normal"
+        },
+        {
+          "category": "Languages",
+          "mentions": 1,
+          "name": "Python",
+          "strength": "normal"
+        }
+      ],
+      "stale": false,
+      "target": {
+        "recognized": true,
+        "requirements": [
+          {
+            "have": [
+              "Go",
+              "Python"
+            ],
+            "kind": "core",
+            "label": "A backend language",
+            "met": true,
+            "options": []
+          },
+          {
+            "have": [
+              "PostgreSQL"
+            ],
+            "kind": "core",
+            "label": "A SQL database",
+            "met": true,
+            "options": []
+          },
+          {
+            "have": [],
+            "kind": "core",
+            "label": "API design",
+            "met": false,
+            "options": [
+              "REST APIs",
+              "GraphQL",
+              "gRPC"
+            ]
+          },
+          {
+            "have": [
+              "AWS"
+            ],
+            "kind": "core",
+            "label": "A cloud platform",
+            "met": true,
+            "options": []
+          },
+          {
+            "have": [
+              "Docker"
+            ],
+            "kind": "core",
+            "label": "Docker",
+            "met": true,
+            "options": []
+          },
+          {
+            "have": [],
+            "kind": "wording",
+            "label": "Role named in resume",
+            "met": true,
+            "options": []
+          },
+          {
+            "have": [
+              "Kubernetes"
+            ],
+            "kind": "common",
+            "label": "Kubernetes",
+            "met": true,
+            "options": []
+          },
+          {
+            "have": [],
+            "kind": "common",
+            "label": "Microservices",
+            "met": false,
+            "options": [
+              "Microservices"
+            ]
+          },
+          {
+            "have": [],
+            "kind": "common",
+            "label": "Distributed systems",
+            "met": false,
+            "options": [
+              "Distributed systems"
+            ]
+          },
+          {
+            "have": [],
+            "kind": "common",
+            "label": "Redis",
+            "met": false,
+            "options": [
+              "Redis"
+            ]
+          },
+          {
+            "have": [],
+            "kind": "common",
+            "label": "Kafka",
+            "met": false,
+            "options": [
+              "Kafka"
+            ]
+          },
+          {
+            "have": [],
+            "kind": "common",
+            "label": "CI/CD",
+            "met": false,
+            "options": [
+              "CI/CD",
+              "GitHub Actions",
+              "Jenkins"
+            ]
+          },
+          {
+            "have": [],
+            "kind": "common",
+            "label": "System design",
+            "met": false,
+            "options": [
+              "System design"
+            ]
+          },
+          {
+            "have": [],
+            "kind": "common",
+            "label": "Observability",
+            "met": false,
+            "options": [
+              "Observability"
+            ]
+          }
+        ],
+        "roles": [
+          "Backend"
+        ],
+        "score": 53,
+        "seniority": "",
+        "suggestions": [
+          {
+            "detail": "Most Backend postings require this. If you have it, name it explicitly, e.g. REST APIs, GraphQL or gRPC.",
+            "priority": "high",
+            "title": "Add API design"
+          },
+          {
+            "detail": "Often listed for Backend roles: Microservices, Distributed systems, Redis, Kafka, CI/CD, System design, Observability. Add only the ones you've genuinely used.",
+            "priority": "low",
+            "title": "Consider adding nice-to-haves"
+          }
+        ],
+        "title": "Backend Engineer"
+      },
+      "uploadedAt": "2026-12-04T12:00:00.000Z",
+      "yearsExperience": 6
+    }
+  },
+  {
+    "request": "PUT /api/resume/target (clears the target)",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "ats": {
+        "checks": [
+          {
+            "detail": "Only 51 words were extracted. Text inside images or graphics is invisible to an ATS.",
+            "id": "readable",
+            "status": "warn",
+            "title": "Text can be read"
+          },
+          {
+            "detail": "Found.",
+            "id": "email",
+            "status": "pass",
+            "title": "Email address"
+          },
+          {
+            "detail": "Found.",
+            "id": "phone",
+            "status": "pass",
+            "title": "Phone number"
+          },
+          {
+            "detail": "No LinkedIn, GitHub or portfolio link found. Write it out as plain text, e.g. linkedin.com/in/yourname.",
+            "id": "links",
+            "status": "warn",
+            "title": "Profile links"
+          },
+          {
+            "detail": "Experience, Education and Skills headings were found.",
+            "id": "sections",
+            "status": "pass",
+            "title": "Standard section headings"
+          },
+          {
+            "detail": "No date ranges (e.g. \"Jan 2021 – Present\") found. An ATS uses them to compute experience.",
+            "id": "dates",
+            "status": "warn",
+            "title": "Employment dates"
+          },
+          {
+            "detail": "51 words is short. Most resumes have 400–1,000.",
+            "id": "length",
+            "status": "warn",
+            "title": "Length"
+          },
+          {
+            "detail": "Only 2 lines include numbers. Quantified results (\"cut latency 40%\") rank and read better.",
+            "id": "quantified",
+            "status": "warn",
+            "title": "Measurable results"
+          },
+          {
+            "detail": "Only 6 recognized skills. ATS ranking leans on exact skill names.",
+            "id": "keywords",
+            "status": "warn",
+            "title": "Skill keywords"
+          },
+          {
+            "detail": "No icons or unreadable symbols.",
+            "id": "symbols",
+            "status": "pass",
+            "title": "Readable characters"
+          }
+        ],
+        "contact": [
+          {
+            "found": true,
+            "label": "Name",
+            "value": ""
+          },
+          {
+            "found": true,
+            "label": "Email",
+            "value": ""
+          },
+          {
+            "found": true,
+            "label": "Phone",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "Location",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "LinkedIn",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "GitHub",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "Website",
+            "value": ""
+          }
+        ],
+        "format": "txt",
+        "score": 70,
+        "sections": [
+          {
+            "found": true,
+            "name": "Summary"
+          },
+          {
+            "found": true,
+            "name": "Experience"
+          },
+          {
+            "found": true,
+            "name": "Education"
+          },
+          {
+            "found": true,
+            "name": "Skills"
+          },
+          {
+            "found": false,
+            "name": "Projects"
+          },
+          {
+            "found": false,
+            "name": "Certifications"
+          }
+        ],
+        "stats": {
+          "bullets": 2,
+          "dateRanges": 0,
+          "lines": 13,
+          "pages": 0,
+          "quantified": 2,
+          "words": 51
+        }
+      },
+      "categories": [
+        "Languages",
+        "Frontend",
+        "Backend",
+        "Data & ML",
+        "Databases",
+        "Cloud & DevOps",
+        "Mobile",
+        "Testing",
+        "Practices",
+        "Security",
+        "Design"
+      ],
+      "filename": "jane-doe.txt",
+      "parsedText": null,
+      "roles": [
+        "Backend"
+      ],
+      "seniority": "Senior",
+      "skills": [
+        {
+          "category": "Languages",
+          "mentions": 3,
+          "name": "Go",
+          "strength": "strong"
+        },
+        {
+          "category": "Cloud & DevOps",
+          "mentions": 2,
+          "name": "AWS",
+          "strength": "strong"
+        },
+        {
+          "category": "Databases",
+          "mentions": 2,
+          "name": "PostgreSQL",
+          "strength": "strong"
+        },
+        {
+          "category": "Cloud & DevOps",
+          "mentions": 1,
+          "name": "Docker",
+          "strength": "normal"
+        },
+        {
+          "category": "Cloud & DevOps",
+          "mentions": 1,
+          "name": "Kubernetes",
+          "strength": "normal"
+        },
+        {
+          "category": "Languages",
+          "mentions": 1,
+          "name": "Python",
+          "strength": "normal"
+        }
+      ],
+      "stale": false,
+      "target": null,
+      "uploadedAt": "2026-12-04T12:00:00.000Z",
+      "yearsExperience": 6
+    }
+  },
+  {
+    "request": "PUT /api/resume/skills",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "ats": {
+        "checks": [
+          {
+            "detail": "Only 51 words were extracted. Text inside images or graphics is invisible to an ATS.",
+            "id": "readable",
+            "status": "warn",
+            "title": "Text can be read"
+          },
+          {
+            "detail": "Found.",
+            "id": "email",
+            "status": "pass",
+            "title": "Email address"
+          },
+          {
+            "detail": "Found.",
+            "id": "phone",
+            "status": "pass",
+            "title": "Phone number"
+          },
+          {
+            "detail": "No LinkedIn, GitHub or portfolio link found. Write it out as plain text, e.g. linkedin.com/in/yourname.",
+            "id": "links",
+            "status": "warn",
+            "title": "Profile links"
+          },
+          {
+            "detail": "Experience, Education and Skills headings were found.",
+            "id": "sections",
+            "status": "pass",
+            "title": "Standard section headings"
+          },
+          {
+            "detail": "No date ranges (e.g. \"Jan 2021 – Present\") found. An ATS uses them to compute experience.",
+            "id": "dates",
+            "status": "warn",
+            "title": "Employment dates"
+          },
+          {
+            "detail": "51 words is short. Most resumes have 400–1,000.",
+            "id": "length",
+            "status": "warn",
+            "title": "Length"
+          },
+          {
+            "detail": "Only 2 lines include numbers. Quantified results (\"cut latency 40%\") rank and read better.",
+            "id": "quantified",
+            "status": "warn",
+            "title": "Measurable results"
+          },
+          {
+            "detail": "Only 6 recognized skills. ATS ranking leans on exact skill names.",
+            "id": "keywords",
+            "status": "warn",
+            "title": "Skill keywords"
+          },
+          {
+            "detail": "No icons or unreadable symbols.",
+            "id": "symbols",
+            "status": "pass",
+            "title": "Readable characters"
+          }
+        ],
+        "contact": [
+          {
+            "found": true,
+            "label": "Name",
+            "value": ""
+          },
+          {
+            "found": true,
+            "label": "Email",
+            "value": ""
+          },
+          {
+            "found": true,
+            "label": "Phone",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "Location",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "LinkedIn",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "GitHub",
+            "value": ""
+          },
+          {
+            "found": false,
+            "label": "Website",
+            "value": ""
+          }
+        ],
+        "format": "txt",
+        "score": 70,
+        "sections": [
+          {
+            "found": true,
+            "name": "Summary"
+          },
+          {
+            "found": true,
+            "name": "Experience"
+          },
+          {
+            "found": true,
+            "name": "Education"
+          },
+          {
+            "found": true,
+            "name": "Skills"
+          },
+          {
+            "found": false,
+            "name": "Projects"
+          },
+          {
+            "found": false,
+            "name": "Certifications"
+          }
+        ],
+        "stats": {
+          "bullets": 2,
+          "dateRanges": 0,
+          "lines": 13,
+          "pages": 0,
+          "quantified": 2,
+          "words": 51
+        }
+      },
+      "categories": [
+        "Languages",
+        "Frontend",
+        "Backend",
+        "Data & ML",
+        "Databases",
+        "Cloud & DevOps",
+        "Mobile",
+        "Testing",
+        "Practices",
+        "Security",
+        "Design"
+      ],
+      "filename": "jane-doe.txt",
+      "parsedText": null,
+      "roles": [
+        "Backend"
+      ],
+      "seniority": "Senior",
+      "skills": [
+        {
+          "category": "Languages",
+          "mentions": 3,
+          "name": "Go",
+          "strength": "strong"
+        },
+        {
+          "category": "Cloud & DevOps",
+          "mentions": 2,
+          "name": "AWS",
+          "strength": "strong"
+        },
+        {
+          "category": "Databases",
+          "mentions": 2,
+          "name": "PostgreSQL",
+          "strength": "strong"
+        },
+        {
+          "category": "Cloud & DevOps",
+          "mentions": 1,
+          "name": "Docker",
+          "strength": "normal"
+        },
+        {
+          "category": "Cloud & DevOps",
+          "mentions": 1,
+          "name": "Kubernetes",
+          "strength": "normal"
+        },
+        {
+          "category": "Languages",
+          "mentions": 1,
+          "name": "Rust",
+          "strength": "normal"
+        }
+      ],
+      "stale": false,
+      "target": null,
+      "uploadedAt": "2026-12-04T12:00:00.000Z",
+      "yearsExperience": 6
+    }
+  },
+  {
+    "request": "PUT /api/resume/skills (unknown skill)",
+    "status": 400,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "add and remove must name skills from GET /api/skills"
+    }
+  },
+  {
+    "request": "POST /api/resume/review",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "score": 98,
+      "suggestions": [
+        {
+          "detail": "A Backend Engineer role asks for REST APIs and the resume doesn't show it. Edit the [bracketed] parts of the example, and add REST APIs to your Skills line too.",
+          "end": 263,
+          "id": "0782a0a26040",
+          "original": "- Led a team of 4 engineers.",
+          "replacement": "- Led a team of 4 engineers.\n- Developed [N] services with REST APIs handling [N] requests per day",
+          "rule": "target-skill",
+          "start": 235,
+          "title": "Show REST APIs in your experience"
+        }
+      ]
+    }
+  },
+  {
+    "request": "DELETE /api/resume",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "deleted": true
+    }
+  },
+  {
+    "request": "GET /api/resume (after delete)",
+    "status": 404,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "error": "No resume uploaded"
+    }
+  }
+]

@@ -1,0 +1,77 @@
+{
+  "jobs": [
+    {"name": "go-us", "title": "Senior Go Engineer", "company": "Acme", "location": "USA Only", "workplaceType": "Remote", "tags": ["Go", "Postgres"],
+     "description": "Build Go services for our payments platform. Requirements: Go, PostgreSQL, AWS and Docker. You will own services end to end.",
+     "usOnly": true, "remote": true, "tech": true, "hasDescription": true},
+    {"name": "react-hybrid", "title": "Frontend Developer (React)", "company": "Globex", "location": "Austin, TX", "workplaceType": "Hybrid", "tags": ["React", "TypeScript"],
+     "description": "Own the web app. Requirements: React, TypeScript, CSS and testing. Work with design and product on every release.",
+     "usOnly": true, "remote": true, "tech": true, "hasDescription": true},
+    {"name": "ds-worldwide", "title": "Data Scientist", "company": "Initech", "location": "Worldwide", "workplaceType": "Remote", "tags": ["Python"],
+     "description": "Model customer behaviour. Requirements: Python, SQL and machine learning. Share findings with leadership each quarter.",
+     "usOnly": false, "remote": true, "tech": true, "hasDescription": true},
+    {"name": "backend-de", "title": "Backend Engineer", "company": "Berlin GmbH", "location": "Germany", "workplaceType": "Remote", "tags": ["Java"],
+     "description": "Join our Berlin team. Requirements: Java, Kafka and Spring.",
+     "usOnly": false, "remote": true, "tech": true, "hasDescription": false},
+    {"name": "sales-us", "title": "Sales Manager", "company": "Hooli", "location": "USA", "workplaceType": "Remote", "tags": ["Sales"],
+     "description": "Close deals with enterprise buyers and grow the territory through steady outreach and clear forecasting.",
+     "usOnly": true, "remote": true, "tech": false, "hasDescription": true},
+    {"name": "platform-onsite", "title": "Platform Engineer", "company": "Umbrella", "location": "USA", "workplaceType": "On-site", "tags": ["DevOps"],
+     "description": "Run our clusters. Requirements: Kubernetes, Terraform and Linux. Be on call one week in six.",
+     "usOnly": true, "remote": false, "tech": true, "hasDescription": true},
+    {"name": "onsite-title", "title": "Software Engineer (On-site)", "company": "Vandelay", "location": "New York", "workplaceType": "Remote", "tags": [],
+     "description": "In the office five days a week building internal tools. Requirements: Python and SQL.",
+     "usOnly": true, "remote": false, "tech": true, "hasDescription": true},
+    {"name": "chem-eng", "title": "Director of Chemical Engineering", "company": "Wayne", "location": "USA", "workplaceType": "Remote", "tags": [],
+     "description": "Lead the plant process design group and own safety reviews across all sites throughout the year.",
+     "usOnly": true, "remote": true, "tech": false, "hasDescription": true},
+    {"name": "devops-ca", "title": "DevOps Engineer", "company": "Stark", "location": "Remote - California", "workplaceType": "Remote", "tags": ["AWS"],
+     "description": "Automate delivery. Requirements: AWS, Terraform, Docker and CI pipelines. Improve reliability every sprint.",
+     "usOnly": true, "remote": true, "tech": true, "hasDescription": true},
+    {"name": "qa-uk", "title": "QA Engineer", "company": "Cyberdyne", "location": "UK Only", "workplaceType": "Remote", "tags": ["QA"],
+     "description": "Own test automation. Requirements: Python and Selenium. Report quality metrics to the team weekly.",
+     "usOnly": false, "remote": true, "tech": true, "hasDescription": true},
+    {"name": "nurse", "title": "Registered Nurse", "company": "Mercy", "location": "United States", "workplaceType": "Remote", "tags": [],
+     "description": "Provide telehealth triage to patients across the country with a focus on clear and kind communication.",
+     "usOnly": true, "remote": true, "tech": false, "hasDescription": true},
+    {"name": "latam", "title": "Software Engineer", "company": "Oscorp", "location": "Latin America Only", "workplaceType": "Remote", "tags": ["Python"],
+     "description": "Build APIs. Requirements: Python, Django and PostgreSQL. Collaborate with a distributed team.",
+     "usOnly": false, "remote": true, "tech": true, "hasDescription": true}
+  ],
+  "relevance": [
+    {"query": "go engineer", "order": ["go-us"]},
+    {"query": "react", "order": ["react-hybrid"]},
+    {"query": "python", "order": ["ds-worldwide", "latam"]},
+    {"query": "", "order": ["go-us", "react-hybrid", "ds-worldwide", "backend-de", "sales-us", "platform-onsite", "onsite-title", "chem-eng", "devops-ca", "qa-uk", "nurse", "latam"]},
+    {"query": "haskell", "order": []}
+  ],
+  "locations": [
+    {"job": "go-us", "location": "California", "matches": true},
+    {"job": "react-hybrid", "location": "California", "matches": false},
+    {"job": "devops-ca", "location": "California", "matches": true},
+    {"job": "react-hybrid", "location": "Texas", "matches": false},
+    {"job": "react-hybrid", "location": "USA", "matches": true}
+  ],
+  "reposts": {
+    "keys": [
+      {"title": "Senior Go Engineer", "company": "Acme", "sameAs": {"title": "senior go engineer!", "company": "ACME"}, "same": true},
+      {"title": "Senior Go Engineer", "company": "Acme", "sameAs": {"title": "Senior Go Engineer", "company": "Globex"}, "same": false},
+      {"title": "Senior Go Engineer", "company": "", "sameAs": {"title": "Senior Go Engineer", "company": ""}, "same": false}
+    ],
+    "postings": [
+      {"name": "cross-listed on two boards", "times": ["2026-11-30T10:00:00Z", "2026-12-01T09:00:00Z"], "separatePosts": 1, "last": "2026-12-01T09:00:00Z"},
+      {"name": "reposted a week later", "times": ["2026-11-20T10:00:00Z", "2026-11-28T10:00:00Z"], "separatePosts": 2, "last": "2026-11-28T10:00:00Z"},
+      {"name": "three posts", "times": ["2026-10-01T00:00:00Z", "2026-10-10T00:00:00Z", "2026-10-10T06:00:00Z", "2026-11-05T00:00:00Z"], "separatePosts": 3, "last": "2026-11-05T00:00:00Z"},
+      {"name": "no dates", "times": [], "separatePosts": 0, "last": ""}
+    ]
+  },
+  "resumes": [
+    {"name": "senior-backend", "target": "Backend Engineer",
+     "text": "Jane Doe\njane.doe@example.com\n555-010-0100\n\nSummary\nBackend engineer with 7 years of experience building Go services.\n\nExperience\nSenior Backend Engineer, Example Corp\n- Built Go and PostgreSQL services on AWS, cutting latency by 40%.\n- Led a team of 4 engineers and utilized Docker for every release.\n\nSkills\nGo, PostgreSQL, AWS, Docker, Kubernetes\n\nEducation\nB.S. Computer Science\n"},
+    {"name": "junior-frontend", "target": "Frontend Developer",
+     "text": "Sam Lee\nsam.lee@example.com\n555-010-0101\n\nSummary\nJunior developer, recent bootcamp graduate.\n\nProjects\n- Built a React and TypeScript task app. Responsible for CSS and tests.\n\nSkills\nReact, TypeScript, JavaScript, CSS, HTML\n\nEducation\nWeb development bootcamp\n"},
+    {"name": "data-scientist", "target": "",
+     "text": "Alex Kim\nalex.kim@example.com\n\nSummary\nData scientist with 4 years of experience.\n\nExperience\nData Scientist, Sample Labs\n- Trained machine learning models in Python and SQL, improving forecasts by 12%.\n- Worked on dashboards.\n\nSkills\nPython, SQL, machine learning, pandas\n"},
+    {"name": "no-skills", "target": "",
+     "text": "Pat Morgan\nHobbies: gardening and chess.\n"}
+  ]
+}

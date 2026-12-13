@@ -1,0 +1,1679 @@
+[
+  {
+    "Name": "senior-backend",
+    "Profile": {
+      "skills": [
+        {
+          "name": "Go",
+          "category": "Languages",
+          "mentions": 3,
+          "strength": "strong"
+        },
+        {
+          "name": "AWS",
+          "category": "Cloud & DevOps",
+          "mentions": 2,
+          "strength": "strong"
+        },
+        {
+          "name": "Docker",
+          "category": "Cloud & DevOps",
+          "mentions": 2,
+          "strength": "strong"
+        },
+        {
+          "name": "PostgreSQL",
+          "category": "Databases",
+          "mentions": 2,
+          "strength": "strong"
+        },
+        {
+          "name": "Kubernetes",
+          "category": "Cloud & DevOps",
+          "mentions": 1,
+          "strength": "normal"
+        }
+      ],
+      "roles": [
+        "Backend"
+      ],
+      "yearsExperience": 7,
+      "seniority": "Senior",
+      "wording": {
+        "families": [
+          "Backend"
+        ],
+        "titles": [
+          "backend engineer",
+          "senior backend engineer"
+        ]
+      },
+      "ats": {
+        "score": 70,
+        "format": "txt",
+        "checks": [
+          {
+            "id": "readable",
+            "title": "Text can be read",
+            "status": "warn",
+            "detail": "Only 56 words were extracted. Text inside images or graphics is invisible to an ATS."
+          },
+          {
+            "id": "email",
+            "title": "Email address",
+            "status": "pass",
+            "detail": "Found."
+          },
+          {
+            "id": "phone",
+            "title": "Phone number",
+            "status": "pass",
+            "detail": "Found."
+          },
+          {
+            "id": "links",
+            "title": "Profile links",
+            "status": "warn",
+            "detail": "No LinkedIn, GitHub or portfolio link found. Write it out as plain text, e.g. linkedin.com/in/yourname."
+          },
+          {
+            "id": "sections",
+            "title": "Standard section headings",
+            "status": "pass",
+            "detail": "Experience, Education and Skills headings were found."
+          },
+          {
+            "id": "dates",
+            "title": "Employment dates",
+            "status": "warn",
+            "detail": "No date ranges (e.g. \"Jan 2021 – Present\") found. An ATS uses them to compute experience."
+          },
+          {
+            "id": "length",
+            "title": "Length",
+            "status": "warn",
+            "detail": "56 words is short. Most resumes have 400–1,000."
+          },
+          {
+            "id": "quantified",
+            "title": "Measurable results",
+            "status": "warn",
+            "detail": "Only 2 lines include numbers. Quantified results (\"cut latency 40%\") rank and read better."
+          },
+          {
+            "id": "keywords",
+            "title": "Skill keywords",
+            "status": "warn",
+            "detail": "Only 5 recognized skills. ATS ranking leans on exact skill names."
+          },
+          {
+            "id": "symbols",
+            "title": "Readable characters",
+            "status": "pass",
+            "detail": "No icons or unreadable symbols."
+          }
+        ],
+        "sections": [
+          {
+            "name": "Summary",
+            "found": true
+          },
+          {
+            "name": "Experience",
+            "found": true
+          },
+          {
+            "name": "Education",
+            "found": true
+          },
+          {
+            "name": "Skills",
+            "found": true
+          },
+          {
+            "name": "Projects",
+            "found": false
+          },
+          {
+            "name": "Certifications",
+            "found": false
+          }
+        ],
+        "contact": [
+          {
+            "label": "Name",
+            "found": true
+          },
+          {
+            "label": "Email",
+            "found": true
+          },
+          {
+            "label": "Phone",
+            "found": true
+          },
+          {
+            "label": "Location",
+            "found": false
+          },
+          {
+            "label": "LinkedIn",
+            "found": false
+          },
+          {
+            "label": "GitHub",
+            "found": false
+          },
+          {
+            "label": "Website",
+            "found": false
+          }
+        ],
+        "stats": {
+          "words": 56,
+          "lines": 13,
+          "bullets": 2,
+          "dateRanges": 0,
+          "quantified": 2,
+          "pages": 0
+        }
+      }
+    },
+    "ATSView": {
+      "Text": "Jane Doe\njane.doe@example.com\n555-010-0100\n\nSummary\nBackend engineer with 7 years of experience building Go services.\n\nExperience\nSenior Backend Engineer, Example Corp\n- Built Go and PostgreSQL services on AWS, cutting latency by 40%.\n- Led a team of 4 engineers and utilized Docker for every release.\n\nSkills\nGo, PostgreSQL, AWS, Docker, Kubernetes\n\nEducation\nB.S. Computer Science",
+      "Contact": {
+        "Email": "jane.doe@example.com",
+        "GitHub": "",
+        "LinkedIn": "",
+        "Location": "",
+        "Name": "Jane Doe",
+        "Phone": "555-010-0100"
+      }
+    },
+    "Target": {
+      "title": "Backend Engineer",
+      "recognized": true,
+      "roles": [
+        "Backend"
+      ],
+      "seniority": "",
+      "score": 53,
+      "requirements": [
+        {
+          "label": "A backend language",
+          "kind": "core",
+          "met": true,
+          "have": [
+            "Go"
+          ],
+          "options": []
+        },
+        {
+          "label": "A SQL database",
+          "kind": "core",
+          "met": true,
+          "have": [
+            "PostgreSQL"
+          ],
+          "options": []
+        },
+        {
+          "label": "API design",
+          "kind": "core",
+          "met": false,
+          "have": [],
+          "options": [
+            "REST APIs",
+            "GraphQL",
+            "gRPC"
+          ]
+        },
+        {
+          "label": "A cloud platform",
+          "kind": "core",
+          "met": true,
+          "have": [
+            "AWS"
+          ],
+          "options": []
+        },
+        {
+          "label": "Docker",
+          "kind": "core",
+          "met": true,
+          "have": [
+            "Docker"
+          ],
+          "options": []
+        },
+        {
+          "label": "Role named in resume",
+          "kind": "wording",
+          "met": true,
+          "have": [],
+          "options": []
+        },
+        {
+          "label": "Kubernetes",
+          "kind": "common",
+          "met": true,
+          "have": [
+            "Kubernetes"
+          ],
+          "options": []
+        },
+        {
+          "label": "Microservices",
+          "kind": "common",
+          "met": false,
+          "have": [],
+          "options": [
+            "Microservices"
+          ]
+        },
+        {
+          "label": "Distributed systems",
+          "kind": "common",
+          "met": false,
+          "have": [],
+          "options": [
+            "Distributed systems"
+          ]
+        },
+        {
+          "label": "Redis",
+          "kind": "common",
+          "met": false,
+          "have": [],
+          "options": [
+            "Redis"
+          ]
+        },
+        {
+          "label": "Kafka",
+          "kind": "common",
+          "met": false,
+          "have": [],
+          "options": [
+            "Kafka"
+          ]
+        },
+        {
+          "label": "CI/CD",
+          "kind": "common",
+          "met": false,
+          "have": [],
+          "options": [
+            "CI/CD",
+            "GitHub Actions",
+            "Jenkins"
+          ]
+        },
+        {
+          "label": "System design",
+          "kind": "common",
+          "met": false,
+          "have": [],
+          "options": [
+            "System design"
+          ]
+        },
+        {
+          "label": "Observability",
+          "kind": "common",
+          "met": false,
+          "have": [],
+          "options": [
+            "Observability"
+          ]
+        }
+      ],
+      "suggestions": [
+        {
+          "priority": "high",
+          "title": "Add API design",
+          "detail": "Most Backend postings require this. If you have it, name it explicitly, e.g. REST APIs, GraphQL or gRPC."
+        },
+        {
+          "priority": "low",
+          "title": "Consider adding nice-to-haves",
+          "detail": "Often listed for Backend roles: Microservices, Distributed systems, Redis, Kafka, CI/CD, System design, Observability. Add only the ones you've genuinely used."
+        }
+      ]
+    },
+    "Suggestions": [
+      {
+        "ID": "c1de393187ab",
+        "Rule": "target-skill",
+        "Title": "Show REST APIs in your experience",
+        "Detail": "A Backend Engineer role asks for REST APIs and the resume doesn't show it. Edit the [bracketed] parts of the example, and add REST APIs to your Skills line too.",
+        "Start": 235,
+        "End": 301,
+        "Original": "- Led a team of 4 engineers and utilized Docker for every release.",
+        "Replacement": "- Led a team of 4 engineers and utilized Docker for every release.\n- Developed [N] services with REST APIs handling [N] requests per day"
+      },
+      {
+        "ID": "5a7d5659eab3",
+        "Rule": "wordy",
+        "Title": "Use a simpler word",
+        "Detail": "“utilized” can be just “used”.",
+        "Start": 267,
+        "End": 275,
+        "Original": "utilized",
+        "Replacement": "used"
+      }
+    ],
+    "ReviewScore": 96,
+    "Matches": [
+      {
+        "Job": "go-us",
+        "Match": {
+          "Score": 100,
+          "Matched": [
+            "Go",
+            "PostgreSQL",
+            "AWS",
+            "Docker"
+          ],
+          "Missing": [],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "match",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "react-hybrid",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "React",
+            "TypeScript",
+            "CSS"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "ds-worldwide",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Python",
+            "Machine learning",
+            "SQL"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "backend-de",
+        "Match": {
+          "Score": 15,
+          "Matched": [],
+          "Missing": [
+            "Java",
+            "Kafka"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "platform-onsite",
+        "Match": {
+          "Score": 28,
+          "Matched": [
+            "Kubernetes"
+          ],
+          "Missing": [
+            "Linux",
+            "Terraform"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "onsite-title",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Python",
+            "SQL"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "devops-ca",
+        "Match": {
+          "Score": 64,
+          "Matched": [
+            "AWS",
+            "Docker"
+          ],
+          "Missing": [
+            "Terraform"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "qa-uk",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Python",
+            "Selenium",
+            "Test automation"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "latam",
+        "Match": {
+          "Score": 25,
+          "Matched": [
+            "PostgreSQL"
+          ],
+          "Missing": [
+            "Python",
+            "Django"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      }
+    ]
+  },
+  {
+    "Name": "junior-frontend",
+    "Profile": {
+      "skills": [
+        {
+          "name": "CSS",
+          "category": "Frontend",
+          "mentions": 2,
+          "strength": "strong"
+        },
+        {
+          "name": "React",
+          "category": "Frontend",
+          "mentions": 2,
+          "strength": "strong"
+        },
+        {
+          "name": "TypeScript",
+          "category": "Languages",
+          "mentions": 2,
+          "strength": "strong"
+        },
+        {
+          "name": "HTML",
+          "category": "Frontend",
+          "mentions": 1,
+          "strength": "normal"
+        },
+        {
+          "name": "JavaScript",
+          "category": "Languages",
+          "mentions": 1,
+          "strength": "normal"
+        }
+      ],
+      "roles": null,
+      "yearsExperience": 0,
+      "seniority": "Junior",
+      "wording": {
+        "families": null,
+        "titles": [
+          "junior developer"
+        ]
+      },
+      "ats": {
+        "score": 60,
+        "format": "txt",
+        "checks": [
+          {
+            "id": "readable",
+            "title": "Text can be read",
+            "status": "fail",
+            "detail": "Only 34 words were extracted. Most of this resume is likely images or graphics an ATS can't read."
+          },
+          {
+            "id": "email",
+            "title": "Email address",
+            "status": "pass",
+            "detail": "Found."
+          },
+          {
+            "id": "phone",
+            "title": "Phone number",
+            "status": "pass",
+            "detail": "Found."
+          },
+          {
+            "id": "links",
+            "title": "Profile links",
+            "status": "warn",
+            "detail": "No LinkedIn, GitHub or portfolio link found. Write it out as plain text, e.g. linkedin.com/in/yourname."
+          },
+          {
+            "id": "sections",
+            "title": "Standard section headings",
+            "status": "warn",
+            "detail": "Missing a Experience heading. ATS parsers file content by standard headings."
+          },
+          {
+            "id": "dates",
+            "title": "Employment dates",
+            "status": "warn",
+            "detail": "No date ranges (e.g. \"Jan 2021 – Present\") found. An ATS uses them to compute experience."
+          },
+          {
+            "id": "length",
+            "title": "Length",
+            "status": "warn",
+            "detail": "34 words is short. Most resumes have 400–1,000."
+          },
+          {
+            "id": "quantified",
+            "title": "Measurable results",
+            "status": "warn",
+            "detail": "Only 0 lines include numbers. Quantified results (\"cut latency 40%\") rank and read better."
+          },
+          {
+            "id": "keywords",
+            "title": "Skill keywords",
+            "status": "warn",
+            "detail": "Only 5 recognized skills. ATS ranking leans on exact skill names."
+          },
+          {
+            "id": "symbols",
+            "title": "Readable characters",
+            "status": "pass",
+            "detail": "No icons or unreadable symbols."
+          }
+        ],
+        "sections": [
+          {
+            "name": "Summary",
+            "found": true
+          },
+          {
+            "name": "Experience",
+            "found": false
+          },
+          {
+            "name": "Education",
+            "found": true
+          },
+          {
+            "name": "Skills",
+            "found": true
+          },
+          {
+            "name": "Projects",
+            "found": true
+          },
+          {
+            "name": "Certifications",
+            "found": false
+          }
+        ],
+        "contact": [
+          {
+            "label": "Name",
+            "found": true
+          },
+          {
+            "label": "Email",
+            "found": true
+          },
+          {
+            "label": "Phone",
+            "found": true
+          },
+          {
+            "label": "Location",
+            "found": false
+          },
+          {
+            "label": "LinkedIn",
+            "found": false
+          },
+          {
+            "label": "GitHub",
+            "found": false
+          },
+          {
+            "label": "Website",
+            "found": false
+          }
+        ],
+        "stats": {
+          "words": 34,
+          "lines": 11,
+          "bullets": 1,
+          "dateRanges": 0,
+          "quantified": 0,
+          "pages": 0
+        }
+      }
+    },
+    "ATSView": {
+      "Text": "Sam Lee\nsam.lee@example.com\n555-010-0101\n\nSummary\nJunior developer, recent bootcamp graduate.\n\nProjects\n- Built a React and TypeScript task app. Responsible for CSS and tests.\n\nSkills\nReact, TypeScript, JavaScript, CSS, HTML\n\nEducation\nWeb development bootcamp",
+      "Contact": {
+        "Email": "sam.lee@example.com",
+        "GitHub": "",
+        "LinkedIn": "",
+        "Location": "",
+        "Name": "Sam Lee",
+        "Phone": "555-010-0101"
+      }
+    },
+    "Target": {
+      "title": "Frontend Developer",
+      "recognized": true,
+      "roles": [
+        "Frontend"
+      ],
+      "seniority": "",
+      "score": 53,
+      "requirements": [
+        {
+          "label": "JavaScript or TypeScript",
+          "kind": "core",
+          "met": true,
+          "have": [
+            "JavaScript",
+            "TypeScript"
+          ],
+          "options": []
+        },
+        {
+          "label": "A frontend framework",
+          "kind": "core",
+          "met": true,
+          "have": [
+            "React"
+          ],
+          "options": []
+        },
+        {
+          "label": "HTML",
+          "kind": "core",
+          "met": true,
+          "have": [
+            "HTML"
+          ],
+          "options": []
+        },
+        {
+          "label": "CSS",
+          "kind": "core",
+          "met": true,
+          "have": [
+            "CSS"
+          ],
+          "options": []
+        },
+        {
+          "label": "Role named in resume",
+          "kind": "wording",
+          "met": false,
+          "have": [],
+          "options": []
+        },
+        {
+          "label": "TypeScript",
+          "kind": "common",
+          "met": true,
+          "have": [
+            "TypeScript"
+          ],
+          "options": []
+        },
+        {
+          "label": "Next.js",
+          "kind": "common",
+          "met": false,
+          "have": [],
+          "options": [
+            "Next.js"
+          ]
+        },
+        {
+          "label": "Redux",
+          "kind": "common",
+          "met": false,
+          "have": [],
+          "options": [
+            "Redux"
+          ]
+        },
+        {
+          "label": "Tailwind",
+          "kind": "common",
+          "met": false,
+          "have": [],
+          "options": [
+            "Tailwind"
+          ]
+        },
+        {
+          "label": "Jest",
+          "kind": "common",
+          "met": false,
+          "have": [],
+          "options": [
+            "Jest"
+          ]
+        },
+        {
+          "label": "End-to-end testing",
+          "kind": "common",
+          "met": false,
+          "have": [],
+          "options": [
+            "Cypress",
+            "Playwright"
+          ]
+        },
+        {
+          "label": "Webpack",
+          "kind": "common",
+          "met": false,
+          "have": [],
+          "options": [
+            "Webpack"
+          ]
+        },
+        {
+          "label": "Figma",
+          "kind": "common",
+          "met": false,
+          "have": [],
+          "options": [
+            "Figma"
+          ]
+        }
+      ],
+      "suggestions": [
+        {
+          "priority": "medium",
+          "title": "Use the job title's wording",
+          "detail": "Your resume never names the role. Put “Frontend Developer” (or the closest title you've held) in your headline or summary: recruiters search by title."
+        },
+        {
+          "priority": "low",
+          "title": "Consider adding nice-to-haves",
+          "detail": "Often listed for Frontend roles: Next.js, Redux, Tailwind, Jest, End-to-end testing, Webpack, Figma. Add only the ones you've genuinely used."
+        }
+      ]
+    },
+    "Suggestions": [
+      {
+        "ID": "682c21da5c55",
+        "Rule": "no-numbers",
+        "Title": "Add a number",
+        "Detail": "This bullet has no figure. Add a count, percentage, amount or time saved if you have one.",
+        "Start": 106,
+        "End": 175,
+        "Original": "Built a React and TypeScript task app. Responsible for CSS and tests.",
+        "Replacement": null
+      }
+    ],
+    "ReviewScore": 97,
+    "Matches": [
+      {
+        "Job": "go-us",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Go",
+            "PostgreSQL",
+            "AWS",
+            "Docker"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "above",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "react-hybrid",
+        "Match": {
+          "Score": 100,
+          "Matched": [
+            "React",
+            "TypeScript",
+            "CSS"
+          ],
+          "Missing": [],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "ds-worldwide",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Python",
+            "Machine learning",
+            "SQL"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "backend-de",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Java",
+            "Kafka"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "platform-onsite",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Kubernetes",
+            "Linux",
+            "Terraform"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "onsite-title",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Python",
+            "SQL"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "devops-ca",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "AWS",
+            "Docker",
+            "Terraform"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "qa-uk",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Python",
+            "Selenium",
+            "Test automation"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "latam",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Python",
+            "Django",
+            "PostgreSQL"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      }
+    ]
+  },
+  {
+    "Name": "data-scientist",
+    "Profile": {
+      "skills": [
+        {
+          "name": "Machine learning",
+          "category": "Data & ML",
+          "mentions": 2,
+          "strength": "strong"
+        },
+        {
+          "name": "Python",
+          "category": "Languages",
+          "mentions": 2,
+          "strength": "strong"
+        },
+        {
+          "name": "SQL",
+          "category": "Languages",
+          "mentions": 2,
+          "strength": "strong"
+        },
+        {
+          "name": "Pandas",
+          "category": "Data & ML",
+          "mentions": 1,
+          "strength": "normal"
+        }
+      ],
+      "roles": [
+        "ML / AI"
+      ],
+      "yearsExperience": 4,
+      "seniority": "Mid",
+      "wording": {
+        "families": [
+          "ML / AI"
+        ],
+        "titles": []
+      },
+      "ats": {
+        "score": 55,
+        "format": "txt",
+        "checks": [
+          {
+            "id": "readable",
+            "title": "Text can be read",
+            "status": "fail",
+            "detail": "Only 39 words were extracted. Most of this resume is likely images or graphics an ATS can't read."
+          },
+          {
+            "id": "email",
+            "title": "Email address",
+            "status": "pass",
+            "detail": "Found."
+          },
+          {
+            "id": "phone",
+            "title": "Phone number",
+            "status": "warn",
+            "detail": "Not found in the body text. Recruiters may be unable to contact you."
+          },
+          {
+            "id": "links",
+            "title": "Profile links",
+            "status": "warn",
+            "detail": "No LinkedIn, GitHub or portfolio link found. Write it out as plain text, e.g. linkedin.com/in/yourname."
+          },
+          {
+            "id": "sections",
+            "title": "Standard section headings",
+            "status": "warn",
+            "detail": "Missing a Education heading. ATS parsers file content by standard headings."
+          },
+          {
+            "id": "dates",
+            "title": "Employment dates",
+            "status": "warn",
+            "detail": "No date ranges (e.g. \"Jan 2021 – Present\") found. An ATS uses them to compute experience."
+          },
+          {
+            "id": "length",
+            "title": "Length",
+            "status": "warn",
+            "detail": "39 words is short. Most resumes have 400–1,000."
+          },
+          {
+            "id": "quantified",
+            "title": "Measurable results",
+            "status": "warn",
+            "detail": "Only 1 lines include numbers. Quantified results (\"cut latency 40%\") rank and read better."
+          },
+          {
+            "id": "keywords",
+            "title": "Skill keywords",
+            "status": "warn",
+            "detail": "Only 4 recognized skills. ATS ranking leans on exact skill names."
+          },
+          {
+            "id": "symbols",
+            "title": "Readable characters",
+            "status": "pass",
+            "detail": "No icons or unreadable symbols."
+          }
+        ],
+        "sections": [
+          {
+            "name": "Summary",
+            "found": true
+          },
+          {
+            "name": "Experience",
+            "found": true
+          },
+          {
+            "name": "Education",
+            "found": false
+          },
+          {
+            "name": "Skills",
+            "found": true
+          },
+          {
+            "name": "Projects",
+            "found": false
+          },
+          {
+            "name": "Certifications",
+            "found": false
+          }
+        ],
+        "contact": [
+          {
+            "label": "Name",
+            "found": true
+          },
+          {
+            "label": "Email",
+            "found": true
+          },
+          {
+            "label": "Phone",
+            "found": false
+          },
+          {
+            "label": "Location",
+            "found": false
+          },
+          {
+            "label": "LinkedIn",
+            "found": false
+          },
+          {
+            "label": "GitHub",
+            "found": false
+          },
+          {
+            "label": "Website",
+            "found": false
+          }
+        ],
+        "stats": {
+          "words": 39,
+          "lines": 10,
+          "bullets": 2,
+          "dateRanges": 0,
+          "quantified": 1,
+          "pages": 0
+        }
+      }
+    },
+    "ATSView": {
+      "Text": "Alex Kim\nalex.kim@example.com\n\nSummary\nData scientist with 4 years of experience.\n\nExperience\nData Scientist, Sample Labs\n- Trained machine learning models in Python and SQL, improving forecasts by 12%.\n- Worked on dashboards.\n\nSkills\nPython, SQL, machine learning, pandas",
+      "Contact": {
+        "Email": "alex.kim@example.com",
+        "GitHub": "",
+        "LinkedIn": "",
+        "Location": "",
+        "Name": "Alex Kim"
+      }
+    },
+    "Suggestions": [
+      {
+        "ID": "cba7bac36014",
+        "Rule": "weak-opener",
+        "Title": "Start with a strong verb",
+        "Detail": "“Worked on” says little about what you did. Lead with an action verb such as “Built”.",
+        "Start": 205,
+        "End": 214,
+        "Original": "Worked on",
+        "Replacement": "Built"
+      }
+    ],
+    "ReviewScore": 98,
+    "Matches": [
+      {
+        "Job": "go-us",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Go",
+            "PostgreSQL",
+            "AWS",
+            "Docker"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "above",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "react-hybrid",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "React",
+            "TypeScript",
+            "CSS"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "ds-worldwide",
+        "Match": {
+          "Score": 100,
+          "Matched": [
+            "Python",
+            "Machine learning",
+            "SQL"
+          ],
+          "Missing": [],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "backend-de",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Java",
+            "Kafka"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "platform-onsite",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Kubernetes",
+            "Linux",
+            "Terraform"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "onsite-title",
+        "Match": {
+          "Score": 100,
+          "Matched": [
+            "Python",
+            "SQL"
+          ],
+          "Missing": [],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "devops-ca",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "AWS",
+            "Docker",
+            "Terraform"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "qa-uk",
+        "Match": {
+          "Score": 28,
+          "Matched": [
+            "Python"
+          ],
+          "Missing": [
+            "Selenium",
+            "Test automation"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "latam",
+        "Match": {
+          "Score": 50,
+          "Matched": [
+            "Python"
+          ],
+          "Missing": [
+            "Django",
+            "PostgreSQL"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      }
+    ]
+  },
+  {
+    "Name": "no-skills",
+    "Profile": {
+      "skills": null,
+      "roles": null,
+      "yearsExperience": 0,
+      "seniority": "",
+      "wording": {
+        "families": null,
+        "titles": []
+      },
+      "ats": {
+        "score": 35,
+        "format": "txt",
+        "checks": [
+          {
+            "id": "readable",
+            "title": "Text can be read",
+            "status": "fail",
+            "detail": "Only 6 words were extracted. Most of this resume is likely images or graphics an ATS can't read."
+          },
+          {
+            "id": "email",
+            "title": "Email address",
+            "status": "fail",
+            "detail": "Not found in the body text. Recruiters may be unable to contact you."
+          },
+          {
+            "id": "phone",
+            "title": "Phone number",
+            "status": "warn",
+            "detail": "Not found in the body text. Recruiters may be unable to contact you."
+          },
+          {
+            "id": "links",
+            "title": "Profile links",
+            "status": "warn",
+            "detail": "No LinkedIn, GitHub or portfolio link found. Write it out as plain text, e.g. linkedin.com/in/yourname."
+          },
+          {
+            "id": "sections",
+            "title": "Standard section headings",
+            "status": "fail",
+            "detail": "Missing headings: Experience, Education, Skills. ATS parsers file content by standard headings."
+          },
+          {
+            "id": "dates",
+            "title": "Employment dates",
+            "status": "warn",
+            "detail": "No date ranges (e.g. \"Jan 2021 – Present\") found. An ATS uses them to compute experience."
+          },
+          {
+            "id": "length",
+            "title": "Length",
+            "status": "warn",
+            "detail": "6 words is short. Most resumes have 400–1,000."
+          },
+          {
+            "id": "quantified",
+            "title": "Measurable results",
+            "status": "warn",
+            "detail": "Only 0 lines include numbers. Quantified results (\"cut latency 40%\") rank and read better."
+          },
+          {
+            "id": "keywords",
+            "title": "Skill keywords",
+            "status": "fail",
+            "detail": "Only 0 recognized skills. ATS ranking leans on exact skill names."
+          },
+          {
+            "id": "symbols",
+            "title": "Readable characters",
+            "status": "pass",
+            "detail": "No icons or unreadable symbols."
+          }
+        ],
+        "sections": [
+          {
+            "name": "Summary",
+            "found": false
+          },
+          {
+            "name": "Experience",
+            "found": false
+          },
+          {
+            "name": "Education",
+            "found": false
+          },
+          {
+            "name": "Skills",
+            "found": false
+          },
+          {
+            "name": "Projects",
+            "found": false
+          },
+          {
+            "name": "Certifications",
+            "found": false
+          }
+        ],
+        "contact": [
+          {
+            "label": "Name",
+            "found": true
+          },
+          {
+            "label": "Email",
+            "found": false
+          },
+          {
+            "label": "Phone",
+            "found": false
+          },
+          {
+            "label": "Location",
+            "found": false
+          },
+          {
+            "label": "LinkedIn",
+            "found": false
+          },
+          {
+            "label": "GitHub",
+            "found": false
+          },
+          {
+            "label": "Website",
+            "found": false
+          }
+        ],
+        "stats": {
+          "words": 6,
+          "lines": 2,
+          "bullets": 0,
+          "dateRanges": 0,
+          "quantified": 0,
+          "pages": 0
+        }
+      }
+    },
+    "ATSView": {
+      "Text": "Pat Morgan\nHobbies: gardening and chess.",
+      "Contact": {
+        "Email": "",
+        "GitHub": "",
+        "LinkedIn": "",
+        "Location": "",
+        "Name": "Pat Morgan"
+      }
+    },
+    "Suggestions": [],
+    "ReviewScore": 100,
+    "Matches": [
+      {
+        "Job": "go-us",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Go",
+            "PostgreSQL",
+            "AWS",
+            "Docker"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "react-hybrid",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "React",
+            "TypeScript",
+            "CSS"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "ds-worldwide",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Python",
+            "Machine learning",
+            "SQL"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "backend-de",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Java",
+            "Kafka"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "platform-onsite",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Kubernetes",
+            "Linux",
+            "Terraform"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "onsite-title",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Python",
+            "SQL"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "devops-ca",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "AWS",
+            "Docker",
+            "Terraform"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "qa-uk",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Python",
+            "Selenium",
+            "Test automation"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      },
+      {
+        "Job": "latam",
+        "Match": {
+          "Score": 0,
+          "Matched": [],
+          "Missing": [
+            "Python",
+            "Django",
+            "PostgreSQL"
+          ],
+          "Related": [],
+          "Required": [],
+          "Preferred": [],
+          "Level": "",
+          "YearsRequired": 0
+        }
+      }
+    ]
+  }
+]

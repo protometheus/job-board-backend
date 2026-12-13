@@ -1,0 +1,182 @@
+[
+  {
+    "request": "GET /healthz",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "status": "ok"
+    }
+  },
+  {
+    "request": "GET /api/boards",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "boards": [
+        {
+          "homepage": "https://remotive.com",
+          "id": "remotive",
+          "name": "Remotive"
+        },
+        {
+          "homepage": "https://jobicy.com",
+          "id": "jobicy",
+          "name": "Jobicy"
+        },
+        {
+          "homepage": "https://flaky.example",
+          "id": "flaky",
+          "name": "Flaky"
+        }
+      ]
+    }
+  },
+  {
+    "request": "GET /api/status",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "boards": [
+        {
+          "failures": 0,
+          "fetches": 0,
+          "homepage": "https://remotive.com",
+          "id": "remotive",
+          "lastFetchAt": "",
+          "lastJobCount": 0,
+          "lastSuccessAt": "",
+          "name": "Remotive",
+          "state": "idle"
+        },
+        {
+          "failures": 0,
+          "fetches": 0,
+          "homepage": "https://jobicy.com",
+          "id": "jobicy",
+          "lastFetchAt": "",
+          "lastJobCount": 0,
+          "lastSuccessAt": "",
+          "name": "Jobicy",
+          "state": "idle"
+        },
+        {
+          "failures": 0,
+          "fetches": 0,
+          "homepage": "https://flaky.example",
+          "id": "flaky",
+          "lastFetchAt": "",
+          "lastJobCount": 0,
+          "lastSuccessAt": "",
+          "name": "Flaky",
+          "state": "idle"
+        }
+      ],
+      "checkedAt": "2026-12-04T12:00:00.000Z",
+      "searches": {
+        "cached": 0,
+        "lastAt": "",
+        "total": 0
+      },
+      "startedAt": "2026-12-04T11:00:00.000Z",
+      "status": "ok",
+      "storage": {
+        "cacheEntries": 0,
+        "historyPostings": 0,
+        "ok": true
+      },
+      "summary": {
+        "failing": 0,
+        "healthy": 0,
+        "idle": 3
+      },
+      "uptimeSeconds": 3600,
+      "version": "test"
+    }
+  },
+  {
+    "request": "GET /status",
+    "status": 200,
+    "contentType": "text/html; charset=utf-8"
+  },
+  {
+    "request": "GET /",
+    "status": 302,
+    "contentType": "text/html; charset=utf-8",
+    "body": "<a href=\"/status\">Found</a>.\n\n"
+  },
+  {
+    "request": "GET /api/titles?q=go&limit=3",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "titles": [
+        "Go Developer",
+        "Senior Go Developer",
+        "Lead Go Developer"
+      ]
+    }
+  },
+  {
+    "request": "GET /api/titles",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "titles": [
+        "Software Engineer",
+        "Backend Engineer",
+        "Frontend Engineer",
+        "Full Stack Engineer",
+        "Data Engineer",
+        "DevOps Engineer",
+        "Machine Learning Engineer",
+        "Data Scientist"
+      ]
+    }
+  },
+  {
+    "request": "GET /api/skills",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "categories": [
+        "Languages",
+        "Frontend",
+        "Backend",
+        "Data & ML",
+        "Databases",
+        "Cloud & DevOps",
+        "Mobile",
+        "Testing",
+        "Practices",
+        "Security",
+        "Design"
+      ],
+      "skillCount": 101,
+      "skills": [
+        {
+          "category": "Languages",
+          "mentions": 0,
+          "name": "Python"
+        },
+        {
+          "category": "Languages",
+          "mentions": 0,
+          "name": "Java"
+        },
+        {
+          "category": "Languages",
+          "mentions": 0,
+          "name": "JavaScript"
+        }
+      ]
+    }
+  },
+  {
+    "request": "POST /api/cache/clear",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "cleared": 0
+    }
+  }
+]

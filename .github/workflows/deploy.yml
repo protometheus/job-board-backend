@@ -132,3 +132,18 @@ jobs:
           n=$(gcloud run services describe "$SERVICE" --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --format json | jq '.spec.template.spec.containers | length')
           echo "Containers in the revision: $n"
           [ "$n" = "2" ] || { echo "Expected the service and the Ollama sidecar"; exit 1; }
+
+      # Drives the deployed service over HTTP as the invoker account (the deploy account may mint its token).
+      # It changes state on the service: a made-up resume is uploaded and deleted, the cache is cleared.
+      - uses: actions/setup-go@v5
+        if: vars.GCP_LIVE_TESTS == '1'
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Live integration tests
+        if: vars.GCP_LIVE_TESTS == '1'
+        env:
+          GCP_INVOKER_SA: ${{ vars.GCP_INVOKER_SA }}
+          GCP_SERVICE_HOST: ${{ vars.GCP_SERVICE_HOST }}
+        run: scripts/live-test.sh
