@@ -147,6 +147,7 @@ These are the user's settings for this project. Change them only when the user a
 4. Start the other agents yourself, since `pr-shipper` can't:
    - `contract-sync` if the API contract changed,
    - `token-audit` once a large change's PR is open.
+   - `screenshot-refresh` (`.claude/agents/screenshot-refresh.md`, shared from `claude-agents`) in the background as soon as `pr-shipper` reports the merge. Give it the repo and the merged PR number; it decides from the changed files whether the README screenshots are stale and, if so, opens a small docs PR with recaptured images (made-up sample resume only). A merge that changes what the other repo's screenshot shows (e.g. the backend's resume or ATS output vs the frontend's `resume.png`) needs it run in that repo too.
 5. Tell the user in a line what's shipping. Report the PR and the merge when the agent finishes.
 
 - **Ask first instead of shipping** when the change needs the user's input: an unclear choice, deleting data, a new dependency, or anything outward-facing beyond these repos.
