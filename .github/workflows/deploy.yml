@@ -81,6 +81,8 @@ jobs:
           IMAGE: ${{ steps.image.outputs.ref }}
           RUNTIME_SA: ${{ vars.GCP_RUNTIME_SA }}
           SERVICE_HOST: ${{ vars.GCP_SERVICE_HOST }}
+          # The local web app, and the deployed web app reached through `npm run gcp:open` (port 3100).
+          ALLOWED_ORIGINS: http://127.0.0.1:3000,http://localhost:3000,http://127.0.0.1:3100,http://localhost:3100,chrome-extension://hplmfekkgbifcdnghiplkfjbafalnegb
         run: |
           gcloud run deploy "$SERVICE" \
             --project "$GCP_PROJECT_ID" --region "$GCP_REGION" \
@@ -89,7 +91,7 @@ jobs:
             --no-allow-unauthenticated \
             --max-instances 1 --min-instances 0 \
             --memory 512Mi --timeout 180 \
-            --set-env-vars "HOST=0.0.0.0,DATA_DIR=/tmp/data,ALLOWED_HOSTS=${SERVICE_HOST}"
+            --set-env-vars "^@^HOST=0.0.0.0@DATA_DIR=/tmp/data@ALLOWED_HOSTS=${SERVICE_HOST}@ALLOWED_ORIGINS=${ALLOWED_ORIGINS}"
 
       - name: Verify the service is private
         run: |

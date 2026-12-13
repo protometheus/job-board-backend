@@ -89,6 +89,8 @@ See [CLAUDE.md](./CLAUDE.md) for the rules.
 
 Pushes to `main` run `.github/workflows/deploy.yml`: build and test, then (only if all pass) build the Docker image (`scripts/docker-build.sh`) and deploy it to a private Cloud Run service. One-time setup: `scripts/gcp-bootstrap.sh`; run it again after the first deploy. Set `ALLOWED_HOSTS` to the service's run.app host (the workflow does).
 
+The workflow also sets `ALLOWED_ORIGINS` (the defaults plus `http://localhost:3100` and `http://127.0.0.1:3100`, the origin of the authenticated tunnel the deployed web app is reached through), so its POST requests pass the CSRF check.
+
 ## Tests
 
 ```bash
