@@ -33,7 +33,7 @@ func (s *BoardSearch) fetchSource(ctx context.Context, src JobSource, keywords, 
 func (s *BoardSearch) rank(ctx context.Context, jobs []domain.Job, q domain.Query, location string) []domain.Job {
 	eligible := make([]domain.Job, 0, len(jobs))
 	for _, j := range jobs {
-		if domain.IsUSLocation(j.Location) && domain.IsRemoteFriendly(j) && domain.IsTechJob(j) && domain.HasDescription(j) {
+		if domain.IsUSJob(j) && domain.IsRemoteFriendly(j) && domain.IsTechJob(j) && domain.HasDescription(j) {
 			eligible = append(eligible, j)
 		}
 	}

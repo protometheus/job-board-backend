@@ -13,7 +13,7 @@ import (
 
 const (
 	searchTTL          = 15 * time.Minute
-	searchCacheVersion = 3 // bump when cached filtering, ranking or the stored shape changes
+	searchCacheVersion = 4 // bump when cached filtering, ranking or the stored shape changes
 	// maxRoundsPerRequest bounds how many batches one request may fetch from
 	// each board while filling a page, so a request never fetches everything.
 	maxRoundsPerRequest = 3

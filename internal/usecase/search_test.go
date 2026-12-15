@@ -252,14 +252,17 @@ func TestPolicyFiltering(t *testing.T) {
 		mkJob("a", 8, func(j *domain.Job) { j.Title = "Mechanical Engineer" }),
 		mkJob("a", 9, func(j *domain.Job) { j.Title = "Account Executive" }),
 		mkJob("a", 10, func(j *domain.Job) { j.Description = "See website" }),
+		mkJob("a", 11, func(j *domain.Job) {
+			j.Location, j.Description = "Anywhere in the World", strings.Repeat("You must reside in the United States. ", 3)
+		}),
 	}}
 	page, _ := newSearch(nil, src).Search(context.Background(), SearchParams{Sources: []string{"a"}, MaxAge: "any"})
 	got := map[string]bool{}
 	for _, id := range ids(page.Jobs) {
 		got[id] = true
 	}
-	if len(got) != 2 || !got["a:4"] || !got["a:7"] {
-		t.Errorf("kept %v, want only a:4 and a:7 (US + remote-friendly + tech + description)", ids(page.Jobs))
+	if len(got) != 3 || !got["a:4"] || !got["a:7"] || !got["a:11"] {
+		t.Errorf("kept %v, want only a:4, a:7 and a:11 (US + remote-friendly + tech + description)", ids(page.Jobs))
 	}
 }
 

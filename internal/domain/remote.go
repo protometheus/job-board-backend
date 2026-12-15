@@ -30,5 +30,6 @@ func MatchesLocation(j Job, location string) bool {
 	needle := strings.ToLower(location)
 	return strings.Contains(strings.ToLower(j.Location), needle) ||
 		strings.ToLower(j.WorkplaceType) == needle ||
-		IsNationwideUS(j.Location)
+		IsNationwideUS(j.Location) ||
+		(j.WorkplaceType == "Remote" && isPlaceless(j.Location) && IsUSJob(j))
 }
