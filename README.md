@@ -6,7 +6,7 @@ The **Job Boards API** for the [`job-board-frontend`](https://github.com/protome
   - None need an account or API key, and every job links back to its original posting.
   - A board is included only if it is public, reputable and safe (official API or feed), and yields at least 10 qualifying jobs (see CLAUDE.md rule 13).
 - **Filters:**
-  - US-eligible only (explicit US location or statement; "Worldwide"-only is excluded),
+  - US-eligible only, from the location or, when it names no place, from context clues (see [US eligibility](#us-eligibility)),
   - Remote or Hybrid only,
   - tech roles only (non-computer engineering and non-technical roles are excluded),
   - jobs with a real description only.
@@ -22,6 +22,42 @@ The **Job Boards API** for the [`job-board-frontend`](https://github.com/protome
 
   The first search reads one batch per board; asking for a page past the loaded jobs reads the next batch from boards that have more.
 - **Caching:** SQLite caches each board batch per its TTL and each search's loaded state for 15 minutes. The cache is cleared on startup and by `POST /api/cache/clear`.
+
+## US eligibility
+
+A job is kept only if it is judged open to the United States. The rule lives in `internal/domain/usonly.go` (`IsUSJob`). When clues conflict, the job is excluded.
+
+**1. A location that names a place decides on its own.** The description is not read. It counts as US when it has any of:
+
+- "US", "USA", "U.S.", "United States", "America(s)" or "North America" ("Latin", "South" and "Central America" don't count),
+- a full state name or "District of Columbia",
+- a state code after a comma ("Austin, TX"),
+- a state code standing alone ("TX", "Remote - NY"), except codes that are also country codes, such as CA, IN, DE, CO and IL,
+- a major US city, "SF", "Bay Area", "Silicon Valley", "Stateside", "CONUS" or "lower 48".
+
+A list of places counts if any of them is in the US ("Canada, USA", "London, SF").
+
+**2. A location that names no place lets the title and description decide.** That means an empty location, or only words such as "Remote", "Hybrid", "Worldwide" or "Anywhere in the World". Without a clue the job is excluded. Any one of these is enough:
+
+- "US", "USA" or "United States" in the title,
+- a `Location:` line naming a US place,
+- travel within the (continental) US, or CONUS travel,
+- US citizenship or US person required, or ITAR / TS/SCI requirements,
+- authorization or eligibility to work in the US,
+- a statement that the role or candidate must be in the US, or "remote within the US", "Remote (US)" and similar.
+
+A `Headquarters:` line naming the US (We Work Remotely adds one) is not enough alone. It counts only beside another US signal: a 401(k), W-2, E-Verify, US employees, holidays or benefits, or a US time zone. Those signals never count without it.
+
+**What doesn't count:** a statement in the list above is ignored when its sentence is about pay or salary, or negates it ("you don't need to be in the US"). A privacy notice naming another country doesn't exclude a job.
+
+**Always excluded at step 2:**
+
+- the title, the first line, a `Location:` line or a residency statement names a place outside the US and not the US,
+- the posting says it hires applicants outside the US, or worldwide.
+
+The location box narrows results afterwards: a Remote job found by clue matches any state, while a Hybrid one matches none.
+
+**Known limits.** These are text patterns, so some US jobs are still missed (for example, a US headquarters with no second signal). The foreign-place check uses a fixed list. A state code after a comma is read as a US state even where it is a country code, so "Toronto, CA" or "Berlin, DE" pass, as does "US$" in a location.
 
 ## Screenshot
 
@@ -144,8 +180,8 @@ The shared helper is `internal/golden` (`-update` is its only flag). The corpus 
 | `PUT /api/resume`, `/target`, `/skills`, `GET`, `DELETE /api/resume` | yes | golden, plus the resume corpus | full flow with a `.docx` |
 | `POST /api/resume/review` | yes | golden (rules reviewer) | yes (model or rules) |
 | Origin, Host and content-type guards | yes | golden error shapes | Origin and content type (Host is fixed by the deployment) |
-| US-only, remote, tech, description, relevance, location, repost policies | yes | corpus | no |
+| US-only, remote, tech, description, relevance, location, repost policies | yes (US clues: `internal/domain/usonly_test.go`) | corpus | no |
 | Resume interpretation, ATS, review rules, target fit, job match | yes | resume corpus | no |
 | Boards: remoteok, himalayas, jobicy, weworkremotely, hackernews | yes | mapping goldens (first batch only) | via the search |
 
-Known gaps: `.pdf` extraction is covered by `resumetext` unit tests only (the goldens and integration suite upload `.txt` and `.docx`); goldens use the rules reviewer, not the Ollama model (the Ollama adapter has unit tests against a fake server, and the live suite accepts either output); board mapping goldens read one batch per board and never hit the real boards in CI; the search integration test checks shape and policy invariants, not exact jobs.
+Known gaps: `.pdf` extraction is covered by `resumetext` unit tests only (the goldens and integration suite upload `.txt` and `.docx`); goldens use the rules reviewer, not the Ollama model (the Ollama adapter has unit tests against a fake server, and the live suite accepts either output); board mapping goldens read one batch per board and never hit the real boards in CI; the search integration test checks shape and policy invariants, not exact jobs; the US context clues are tested with made-up text, not against live postings.

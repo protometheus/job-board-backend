@@ -86,8 +86,8 @@ func TestCorpusJobPolicies(t *testing.T) {
 	c, _ := loadCorpus(t)
 	for _, cj := range c.Jobs {
 		j := cj.job()
-		if got := IsUSLocation(j.Location); got != cj.USOnly {
-			t.Errorf("%s: IsUSLocation(%q) = %v, want %v", cj.Name, j.Location, got, cj.USOnly)
+		if got := IsUSJob(j); got != cj.USOnly {
+			t.Errorf("%s: IsUSJob(location %q) = %v, want %v", cj.Name, j.Location, got, cj.USOnly)
 		}
 		if got := IsRemoteFriendly(j); got != cj.Remote {
 			t.Errorf("%s: IsRemoteFriendly = %v, want %v", cj.Name, got, cj.Remote)

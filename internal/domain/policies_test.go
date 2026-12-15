@@ -37,23 +37,6 @@ func TestIsNationwideUS(t *testing.T) {
 	}
 }
 
-func TestInferUSLocation(t *testing.T) {
-	cases := map[string]string{
-		"This role is Remote (US only). Apply now.":    "Remote (US only)",
-		"Location: Austin, TX\nAbout us":               "Austin, TX",
-		"We are a US-based team.":                      "US-based",
-		"Candidates must reside in the United States.": "United States",
-		"Join us from anywhere in the world!":          "",
-		"Location: Berlin, Germany":                    "",
-		"":                                             "",
-	}
-	for text, want := range cases {
-		if got := InferUSLocation(text); got != want {
-			t.Errorf("InferUSLocation(%q) = %q, want %q", text, got, want)
-		}
-	}
-}
-
 func TestIsRemoteFriendly(t *testing.T) {
 	cases := []struct {
 		wt, title string
